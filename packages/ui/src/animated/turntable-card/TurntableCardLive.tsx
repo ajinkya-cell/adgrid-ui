@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { TurntableCard, type TurntableCardProps } from "./TurntableCard";
 import { sampleTracks } from "./TurntableCardDemo";
 import type { Track } from "./types";
@@ -27,9 +27,42 @@ export interface TurntableCardLiveProps extends Omit<TurntableCardProps, "tracks
   fallback?: Track[];
 }
 
+// The last feed that had plays is kept in localStorage, so a reload (or an endpoint that comes back
+// empty) shows the last song you actually played instead of the sample plays.
+const STORAGE_PREFIX = "turntable-card:last-feed:";
+
+function readCachedFeed(endpoint: string): Feed | null {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_PREFIX + endpoint);
+    const data = raw ? JSON.parse(raw) : null;
+    return Array.isArray(data?.tracks) && data.tracks.length ? { user: data.user ?? null, tracks: data.tracks } : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeCachedFeed(endpoint: string, feed: Feed) {
+  try {
+    // A song that was playing when saved isn't playing any more; stamp it with when we last saw it.
+    const now = Date.now();
+    const tracks = feed.tracks.map(({ nowPlaying, ...track }) => (nowPlaying ? { ...track, playedAt: track.playedAt ?? now } : track));
+    window.localStorage.setItem(STORAGE_PREFIX + endpoint, JSON.stringify({ user: feed.user, tracks }));
+  } catch {
+    // storage full or blocked: nothing to remember
+  }
+}
+
+const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
+
 export function TurntableCardLive({ endpoint = "/api/recent-tracks", refreshInterval = 15_000, fallback, history = 3, user, ...props }: TurntableCardLiveProps) {
   const [feed, setFeed] = useState<Feed | null>(null);
   const samples = useMemo(() => fallback ?? sampleTracks(), [fallback]);
+
+  // Before the first paint, put the last remembered song on the deck.
+  useIsomorphicLayoutEffect(() => {
+    const cached = readCachedFeed(endpoint);
+    if (cached) setFeed((current) => current ?? cached);
+  }, [endpoint]);
 
   useEffect(() => {
     let controller: AbortController | null = null;
@@ -43,7 +76,12 @@ export function TurntableCardLive({ endpoint = "/api/recent-tracks", refreshInte
         url.searchParams.set("limit", String(Math.min(6, history + 1)));
         const response = await fetch(url, { signal: controller.signal, cache: "no-store" });
         const data = response.ok ? await response.json() : null;
-        if (Array.isArray(data?.tracks)) setFeed({ user: data.user ?? null, tracks: data.tracks });
+        // An empty response keeps whatever was last played on the deck rather than dropping to samples.
+        if (Array.isArray(data?.tracks) && data.tracks.length) {
+          const next: Feed = { user: data.user ?? null, tracks: data.tracks };
+          setFeed(next);
+          writeCachedFeed(endpoint, next);
+        }
       } catch {
         // offline or aborted: keep showing what we have
       }
