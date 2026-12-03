@@ -321,6 +321,23 @@ export const registry: RegistryEntry[] = [
     ],
   },
   {
+    name: "Bracket Button",
+    slug: "bracket-button",
+    category: "buttons",
+    description: "A bold label framed by four corner brackets, from the Developer Portfolio's section titles. On hover or focus the frame fills with the accent colour, a sheen sweeps across once and the corners step outward. Renders a link when given an href.",
+    dependencies: [],
+    packagePath: "animated/BracketButton.tsx",
+    files: ["animated/BracketButton.tsx"],
+    presentationStrategy: "center",
+    propDefs: [
+      { name: "children", type: "string", default: "GitHub", description: "Button text label", required: false },
+      { name: "size", type: "select", default: "md", description: "Button size", required: false, options: ["sm", "md", "lg"] },
+      { name: "accent", type: "color", default: "#FCD34D", description: "Fill colour on hover, and the colour the corners turn", required: false },
+      { name: "accentForeground", type: "color", default: "#0a0a0a", description: "Text colour on the fill", required: false },
+      { name: "sheen", type: "boolean", default: true, description: "Sweep a sheen across the fill on hover", required: false },
+    ],
+  },
+  {
     name: "Hold Button",
     slug: "hold-button",
     category: "buttons",
@@ -1341,6 +1358,7 @@ export const registry: RegistryEntry[] = [
     ],
     propDefs: [
       { name: "tracks", type: "Track[]", description: "Plays, newest first; the first is on the deck, the next show under Before that", required: true },
+      { name: "variant", type: "select", default: "default", description: "default: the full card with earlier plays on hover. small: a 560 × 200 strip, deck on the left, track on the right", required: false, options: ["default", "small"] },
       { name: "user", type: "string", description: "Username in the footer", required: false },
       { name: "history", type: "number", default: 3, description: "Earlier plays revealed on hover", required: false, min: 0, max: 5, step: 1 },
       { name: "open", type: "boolean", description: "Hold the hover state open", required: false },

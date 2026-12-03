@@ -212,7 +212,7 @@ All of these exist in `parts.tsx` or `sections/`. Reuse them; do not restyle the
 | Component | Spec |
 |---|---|
 | **Section** | Grid `230px / 1fr`, dashed bottom rule, `scroll-mt-16`. Props: `title`, `count`, `note`, `aside`. |
-| **BracketTitle** | 26px display bold inside four 8px corner brackets; optional mono superscript count `(n)`. |
+| **BracketTitle** | 26px display bold inside four 8px corner brackets; optional mono superscript count `(n)`. Also a standalone library component: **BracketButton** (see §14). |
 | **Gap** | 32px hatched strip with a dashed bottom rule. |
 | **Tag** | 24px tall, mono 12px, solid hairline, panel fill, `rounded-md`. |
 | **IconBox** | 28px square, solid hairline, panel fill, 14px icon. Used to lead info rows. |
@@ -446,3 +446,41 @@ The method is the same every time:
 | `sections/SearchDialog.tsx` | ⌘K search |
 
 When building something new, copy `parts.tsx` first (or lift it into a shared `templates/_port/` folder once a second template exists), then compose sections from the patterns above.
+
+---
+
+## 14. void-ui components used
+
+The template is almost entirely self-contained: everything in §6 lives in `parts.tsx` and `sections/`. It imports **one** void-ui component, plus two icon packages.
+
+### 14.1 Roughly (`animated/Roughly`) — the human layer
+
+Every hand-drawn mark on the page is a Roughly component. All of them take the page's pen colour from `useInk()` (amber on dark, blue on light), except the contact note, which writes in paper ink.
+
+| Component | Where | Settings | Why |
+|---|---|---|---|
+| `Roughly.Underline` (`variant="double"`) | `sections/Hero.tsx`, tagline emphasis | `strokeWidth={1.5}`, `animationDelay={400}`, `whitespace-nowrap` | "This is the one" — the only double underline on the page |
+| `Roughly.Arrow` | `sections/Hero.tsx`, beside the polaroid | `placement="left"`, `size={1.1}`, `strokeWidth={2}`, `label="that's me"`, `labelFont={HAND}`, `labelFontSize={28}`, `seed={23}` | Points at the person; pre-drawn because it is on screen at load |
+| `Roughly.Arrow` | `sections/Hero.tsx`, beside the booking CTA | `placement="right"`, `size={0.9}`, `label="say hello"`, `animationDelay={900}` | Draws last, leading the eye to the CTA; space reserved with `pr-[170px]` |
+| `Roughly.Highlight` | `sections/About.tsx`, one clause | colour/opacity from `useMarker()` (indigo on dark, yellow on light), `padding={[2, 4]}`, `animationDelay={300}` | Wrapped in a real `<mark>` so the meaning stays in the DOM |
+| `Roughly.Sticky` | `sections/Projects.tsx`, under "See all projects" | `placement="bottom"`, `pin="tape"`, `width={150}`, `font={HAND}`, `fontSize={26}`; space reserved with `pb-[110px]` | A side comment that isn't content |
+| `Roughly.Underline` | `sections/Contact.tsx`, "meaningful" on the paper note | `color={PAPER_INK}`, `strokeWidth={2}`, `animationDelay={300}` | Paper notes write in paper ink, not the page pen |
+| `Roughly.Handwriting` | `sections/Footer.tsx`, signature | `font={HAND}`, `fontSize={56}`, `strokeWidth={1.2}`, `aria-hidden` + `sr-only` name | The hand-signed footer |
+
+Shared constants in `parts.tsx`: `INK` / `InkContext` / `useInk` (pen colour), `MARKER` / `useMarker` (highlighter pair per theme), `HAND = "reenie-beanie"` (annotation font). `DeveloperPortfolio.tsx` provides `InkContext` and `PageThemeContext` so the marks follow the theme toggle.
+
+### 14.2 Icons
+
+- **lucide-react** for UI glyphs (search, sun/moon, arrows, badges, section icons).
+- **react-icons** for brand logos in the skills marquee (`skillIcons.tsx`).
+- GitHub, X and LinkedIn are inline SVGs in `parts.tsx` (`SocialIcon`).
+
+### 14.3 Components extracted from this template
+
+Pieces of the template that became standalone void-ui components:
+
+| Component | File | From | Differences from the template version |
+|---|---|---|---|
+| **BracketButton** | `packages/ui/src/animated/BracketButton.tsx` (docs: `/present/bracket-button`) | `BracketTitle` in `parts.tsx` | Triggers on its own hover and keyboard focus, not the whole section's (`group/bb`, not `group/bt`). Colours are props (`accent`, `accentForeground`, `color`) instead of `--pf-*` variables. Adds `size` (`sm` / `md` / `lg`) and `sheen`. Renders an `<a>` when given `href`, otherwise a `<button>`. |
+
+The template still uses its own `BracketTitle`, because there the effect is tied to hovering the whole section.

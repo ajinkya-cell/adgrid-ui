@@ -20,6 +20,8 @@ export { VoidButton } from "./animated/VoidButton";
 export type { VoidButtonProps } from "./animated/VoidButton";
 export { PixelButton } from "./animated/PixelButton";
 export type { PixelButtonProps } from "./animated/PixelButton";
+export { BracketButton } from "./animated/BracketButton";
+export type { BracketButtonProps } from "./animated/BracketButton";
 export { HoldButton } from "./animated/HoldButton";
 export type { HoldButtonProps } from "./animated/HoldButton";
 export { BrushedTitaniumButton } from "./animated/BrushedTitaniumButton";

@@ -162,6 +162,7 @@ const DotPatternPlayground = dynamic(() => import("@ui/animated/DotPatternPlaygr
 const TextShuffle = dynamic(() => import("@ui/animated/text-shuffle").then((m) => m.TextShuffle));
 const VoidButton = dynamic(() => import("@ui/animated/VoidButton").then((m) => m.VoidButton));
 const PixelButton = dynamic(() => import("@ui/animated/PixelButton").then((m) => m.PixelButton));
+const BracketButton = dynamic(() => import("@ui/animated/BracketButton").then((m) => m.BracketButton));
 const HoldButton = dynamic(() => import("@ui/animated/HoldButton").then((m) => m.HoldButton));
 const Hero = dynamic(() => import("@ui/animated/Hero").then((m) => m.Hero));
 const AnimatedIcons1 = dynamic(() => import("@ui/animated/Loaders1").then((m) => m.AnimatedIcons1));
@@ -1625,6 +1626,12 @@ export function PresentationRenderer({
       return (
         <div className="flex items-center justify-center w-full min-h-[300px] p-6">
           <PixelButton {...liveProps} />
+        </div>
+      );
+    case "bracket-button":
+      return (
+        <div className="flex items-center justify-center w-full min-h-[300px] p-6 text-white">
+          <BracketButton {...liveProps} />
         </div>
       );
     case "hold-button":

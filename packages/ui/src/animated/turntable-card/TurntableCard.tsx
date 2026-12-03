@@ -43,6 +43,12 @@ export interface TurntableCardProps extends Omit<HTMLAttributes<HTMLElement>, "c
   labels?: Partial<typeof DEFAULT_LABELS>;
   /** Force the hover state open or closed. Leave undefined for normal hover/focus/tap behaviour. */
   open?: boolean;
+  /**
+   * `default`: the 560 × 360 card with the earlier plays on hover.
+   * `small`: a 560 × 200 strip, the whole deck on the left and the track on the right. Hover swings
+   * the arm in and spins the record; there is no history list.
+   */
+  variant?: "default" | "small";
 }
 
 export const TurntableCard = forwardRef<HTMLElement, TurntableCardProps>(function TurntableCard(
@@ -52,6 +58,7 @@ export const TurntableCard = forwardRef<HTMLElement, TurntableCardProps>(functio
     history = 3,
     labels,
     open: forced,
+    variant = "default",
     className,
     style,
     onPointerEnter,
@@ -67,7 +74,8 @@ export const TurntableCard = forwardRef<HTMLElement, TurntableCardProps>(functio
 ) {
   const still = useReducedMotion() ?? false;
   const words = { ...DEFAULT_LABELS, ...labels };
-  const { current, earlier } = splitTracks(tracks, history);
+  const small = variant === "small";
+  const { current, earlier } = splitTracks(tracks, small ? 0 : history);
   const hasHistory = earlier.length > 0;
   const live = !!current?.nowPlaying;
 
@@ -190,17 +198,52 @@ export const TurntableCard = forwardRef<HTMLElement, TurntableCardProps>(functio
   const ago = formatAgo(current?.playedAt);
   const eyebrow = !current ? words.empty : live ? words.now : words.last;
 
+  const titleClass = "block truncate text-[clamp(17px,4.3cqw,24px)] font-semibold leading-[1.2] tracking-[-0.01em] text-[#e5e5e5]";
+  const titleNode =
+    current &&
+    (current.url ? (
+      <a
+        ref={title}
+        href={current.url}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={cn(
+          titleClass,
+          "rounded-[4px] outline-none transition-colors duration-150 hover:text-white focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-white/35"
+        )}
+      >
+        {current.title}
+      </a>
+    ) : (
+      <p className={titleClass}>{current.title}</p>
+    ));
+  // The name gives way to the time when space runs out; the time never truncates.
+  const footerText = (user || ago) && (
+    <>
+      {user && <span className="min-w-0 truncate">{user}</span>}
+      {user && ago && <span className="shrink-0 px-[0.45em]">·</span>}
+      {ago && (
+        <span className="shrink-0" suppressHydrationWarning>
+          {ago}
+        </span>
+      )}
+    </>
+  );
+  const FOOTER = "flex whitespace-nowrap text-[clamp(9.5px,1.95cqw,11px)] font-semibold uppercase leading-none tracking-[0.12em] text-[#aaa]";
+
   return (
     <article
       ref={setRoot}
       tabIndex={-1}
       aria-label={current ? `${eyebrow}: ${current.title} by ${current.artist}` : words.empty}
+      data-variant={variant}
       className={cn(
-        "relative isolate w-full max-w-[560px] select-none overflow-hidden rounded-[28px] text-left outline-none [container-type:inline-size]",
+        "relative isolate w-full max-w-[560px] select-none overflow-hidden text-left outline-none [container-type:inline-size]",
+        small ? "rounded-[22px]" : "rounded-[28px]",
         className
       )}
       style={{
-        aspectRatio: "560 / 360",
+        aspectRatio: small ? "560 / 200" : "560 / 360",
         background:
           "repeating-linear-gradient(135deg, rgba(255,255,255,0.013) 0 1px, transparent 1px 4px), linear-gradient(180deg, #181818, #121212)",
         boxShadow:
@@ -210,66 +253,69 @@ export const TurntableCard = forwardRef<HTMLElement, TurntableCardProps>(functio
       {...rest}
       {...handlers}
     >
-      {/* Deck: at rest it bleeds off the right and bottom edges; open, it shrinks into the corner. */}
-      <motion.div
-        className="absolute bottom-[-5cqw] right-[-9.29cqw] w-[67.86cqw] will-change-transform"
-        style={{ x: deckX, y: deckY, scale: deckScale, filter: deckFilter, transformOrigin: "100% 100%" }}
-      >
-        <Deck image={current?.image} alt="" spinning={isOpen || live} armAngle={armAngle} reducedMotion={still} />
-      </motion.div>
+      {small ? (
+        <>
+          {/* Deck: the whole turntable, inset by the padding and as tall as the card allows
+              (200 − 2 × 19.6 = 160.8px tall → 210.7px wide at 560, i.e. 37.62cqw). */}
+          <div className="absolute left-[3.5cqw] top-[3.5cqw] w-[37.62cqw]">
+            <Deck image={current?.image} alt="" spinning={isOpen || live} armAngle={armAngle} reducedMotion={still} />
+          </div>
 
-      {/* Scrim: keeps the list legible over the dimmed deck. */}
-      <motion.div
-        aria-hidden
-        className="pointer-events-none absolute inset-0"
-        style={{
-          opacity: textOpen,
-          background: "linear-gradient(90deg, #151515 0%, rgba(21,21,21,0.82) 45%, rgba(21,21,21,0) 75%)",
-        }}
-      />
-
-      <div className="absolute inset-[clamp(18px,5cqw,28px)] z-10">
-        {/* Stays put through the hover; both eyebrows leave room for it. Green while a song plays. */}
-        <SpotifyMark live={live} />
-
-        <motion.div style={{ ...header, pointerEvents: interactive && hasHistory ? "none" : "auto" }} className="pr-[2px]">
-          <p className={cn(EYEBROW, EYEBROW_INDENT)}>{eyebrow}</p>
-          {current &&
-            (current.url ? (
-              <a
-                ref={title}
-                href={current.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-[clamp(8px,2.2cqw,12px)] block truncate rounded-[4px] text-[clamp(17px,4.3cqw,24px)] font-semibold leading-[1.2] tracking-[-0.01em] text-[#e5e5e5] outline-none transition-colors duration-150 hover:text-white focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-white/35"
-              >
-                {current.title}
-              </a>
-            ) : (
-              <p className="mt-[clamp(8px,2.2cqw,12px)] truncate text-[clamp(17px,4.3cqw,24px)] font-semibold leading-[1.2] tracking-[-0.01em] text-[#e5e5e5]">
-                {current.title}
-              </p>
-            ))}
-        </motion.div>
-
-        {(user || ago) && (
-          // The name gives way to the time when space runs out; the time never truncates.
-          <motion.p
-            style={footer}
-            className="absolute bottom-0 left-0 flex max-w-[32cqw] whitespace-nowrap text-[clamp(9.5px,1.95cqw,11px)] font-semibold uppercase leading-none tracking-[0.12em] text-[#aaa]"
-          >
-            {user && <span className="min-w-0 truncate">{user}</span>}
-            {user && ago && <span className="shrink-0 px-[0.45em]">·</span>}
-            {ago && (
-              <span className="shrink-0" suppressHydrationWarning>
-                {ago}
-              </span>
+          <div className="absolute inset-y-[4.5cqw] left-[45.5cqw] right-[4.5cqw] z-10 flex min-w-0 flex-col">
+            <div className="relative">
+              <SpotifyMark live={live} />
+              <p className={cn(EYEBROW, EYEBROW_INDENT)}>{eyebrow}</p>
+            </div>
+            {current && (
+              <div className="mt-[clamp(8px,2.4cqw,14px)] min-w-0">
+                {titleNode}
+                <p className="mt-[clamp(3px,0.9cqw,6px)] truncate text-[clamp(12px,2.6cqw,15px)] font-medium leading-[1.3] text-[#9a9a9a]">
+                  {current.artist}
+                </p>
+              </div>
             )}
-          </motion.p>
-        )}
+            {footerText && <p className={cn(FOOTER, "mt-auto max-w-full")}>{footerText}</p>}
+          </div>
+        </>
+      ) : (
+        <>
+          {/* Deck: at rest it bleeds off the right and bottom edges; open, it shrinks into the corner. */}
+          <motion.div
+            className="absolute bottom-[-5cqw] right-[-9.29cqw] w-[67.86cqw] will-change-transform"
+            style={{ x: deckX, y: deckY, scale: deckScale, filter: deckFilter, transformOrigin: "100% 100%" }}
+          >
+            <Deck image={current?.image} alt="" spinning={isOpen || live} armAngle={armAngle} reducedMotion={still} />
+          </motion.div>
 
-        {hasHistory && <HistoryList open={open} tracks={earlier} heading={words.before} interactive={interactive} still={still} />}
-      </div>
+          {/* Scrim: keeps the list legible over the dimmed deck. */}
+          <motion.div
+            aria-hidden
+            className="pointer-events-none absolute inset-0"
+            style={{
+              opacity: textOpen,
+              background: "linear-gradient(90deg, #151515 0%, rgba(21,21,21,0.82) 45%, rgba(21,21,21,0) 75%)",
+            }}
+          />
+
+          <div className="absolute inset-[clamp(18px,5cqw,28px)] z-10">
+            {/* Stays put through the hover; both eyebrows leave room for it. Green while a song plays. */}
+            <SpotifyMark live={live} />
+
+            <motion.div style={{ ...header, pointerEvents: interactive && hasHistory ? "none" : "auto" }} className="pr-[2px]">
+              <p className={cn(EYEBROW, EYEBROW_INDENT)}>{eyebrow}</p>
+              {current && <div className="mt-[clamp(8px,2.2cqw,12px)]">{titleNode}</div>}
+            </motion.div>
+
+            {footerText && (
+              <motion.p style={footer} className={cn(FOOTER, "absolute bottom-0 left-0 max-w-[32cqw]")}>
+                {footerText}
+              </motion.p>
+            )}
+
+            {hasHistory && <HistoryList open={open} tracks={earlier} heading={words.before} interactive={interactive} still={still} />}
+          </div>
+        </>
+      )}
     </article>
   );
 });
