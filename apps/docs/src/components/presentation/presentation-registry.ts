@@ -6,7 +6,7 @@ export const PRESENTATION_GROUPS: { id: string; label: string; slugs: string[] }
   {
     id: "inputs",
     label: "Inputs",
-    slugs: ["text-field", "select", "color-picker", "choice", "switch", "segmented-control", "combobox", "otp-input", "datepicker", "wheel-picker", "anisotropic-knob", "dj-controller", "file-upload", "laser-vault-password"],
+    slugs: ["text-field", "select", "color-picker", "choice", "switch", "segmented-control", "combobox", "otp-input", "datepicker", "wheel-picker", "anisotropic-knob", "dj-controller", "sketch-tablet", "file-upload", "laser-vault-password"],
   },
   {
     id: "buttons",
@@ -37,6 +37,11 @@ export const PRESENTATION_GROUPS: { id: string; label: string; slugs: string[] }
     id: "cards",
     label: "Cards",
     slugs: ["preview-card", "simple-card", "cards", "sticker-card", "developer-id-card", "now-playing-card", "turntable-card", "split-flap-board", "ticket-printer", "breathing-scale-card", "expand-on-hover", "gravity-card-stack", "stacked-cards", "stacked-card-fan", "polaroid-develop", "polaroid-stack", "activity-card", "folder-reveal", "book"],
+  },
+  {
+    id: "paper",
+    label: "Paper Aesthetics",
+    slugs: ["paper-board", "paper", "washi-tape", "highlighter", "sticker", "pencil-rule", "torn-edge", "ink-wash-progress", "handy-scroll", "shelf-books", "sketch-map"],
   },
   {
     id: "text",

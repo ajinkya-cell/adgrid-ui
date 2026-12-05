@@ -1152,6 +1152,178 @@
       ]
     },
     {
+      "name": "paper-board",
+      "type": "registry:ui",
+      "title": "Paper Board",
+      "description": "Every card in the paper aesthetic, pinned up on one cream desk: a plain sheet, a corner-taped card, a lined notebook page with margin and binder holes, a dog-eared pastel card, graph paper with a paperclip, kraft taped at all four corners, a sticky note and a stitched well. Each one is the same Paper component with different props. Hover a card to straighten it.",
+      "dependencies": [
+        "framer-motion"
+      ],
+      "files": [
+        {
+          "path": "components/ui/paper-board/PaperKit.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "components/ui/paper-board/PaperKitDemos.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "paper",
+      "type": "registry:ui",
+      "title": "Paper",
+      "description": "One configurable sheet of paper that becomes any card in the paper aesthetic. Pick the surface (paper, cream, lined, graph, dotted, kraft, pastel, hatch), where the washi tape goes and its pattern, a double or single pencil outline that wobbles like it was drawn by hand, a tilt that straightens on hover, a dog-ear, paperclip, margin line or binder holes. A warm grain sits under every surface, and every wobble is seeded so server and client match.",
+      "dependencies": [
+        "framer-motion"
+      ],
+      "files": [
+        {
+          "path": "components/ui/PaperKit.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "washi-tape",
+      "type": "registry:ui",
+      "title": "Washi Tape",
+      "description": "A strip of see-through washi tape with torn zigzag ends, to stick down anything in a relative parent. Ten patterns: pastel stripes, dots, diagonals, pinstripe, thin stripes, solid peach, masking tape, kraft, gingham and a little grid.",
+      "dependencies": [
+        "framer-motion"
+      ],
+      "files": [
+        {
+          "path": "components/ui/PaperKit.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "highlighter",
+      "type": "registry:ui",
+      "title": "Highlighter",
+      "description": "A pastel highlighter swipe that draws itself in under a word when it scrolls into view, slightly crooked and multiplied into the paper like real ink. Put it inside a relative span next to the word.",
+      "dependencies": [
+        "framer-motion"
+      ],
+      "files": [
+        {
+          "path": "components/ui/PaperKit.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "sticker",
+      "type": "registry:ui",
+      "title": "Sticker",
+      "description": "A die-cut sticker chip: pastel fill, thick white border and a soft shadow, stuck on at a slight angle. For skills, tags and little badges on paper.",
+      "dependencies": [
+        "framer-motion"
+      ],
+      "files": [
+        {
+          "path": "components/ui/PaperKit.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "pencil-rule",
+      "type": "registry:ui",
+      "title": "Pencil Rule",
+      "description": "A hand-drawn divider: a faint pencil line that wobbles a little, seeded so each rule on the page is different but stable between renders. Takes its colour from currentColor.",
+      "dependencies": [
+        "framer-motion"
+      ],
+      "files": [
+        {
+          "path": "components/ui/PaperKit.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "torn-edge",
+      "type": "registry:ui",
+      "title": "Torn Edge",
+      "description": "A ragged torn-paper edge for the top or bottom of a band, so a section looks ripped off a pad. Colour comes from currentColor; flip it for the top edge.",
+      "dependencies": [
+        "framer-motion"
+      ],
+      "files": [
+        {
+          "path": "components/ui/PaperKit.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "ink-wash-progress",
+      "type": "registry:ui",
+      "title": "Ink Wash Progress",
+      "description": "Scroll progress as a watercolour wash along the top edge of the screen. The pigment shifts blush, lavender, peach, sage, butter down the page, the edge bleeds through an SVG displacement filter, and a darker bloom pools where the brush is. Mount it once in the root layout, or pass a container ref to track a scroll box.",
+      "dependencies": [
+        "framer-motion"
+      ],
+      "files": [
+        {
+          "path": "components/ui/PaperKit.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "handy-scroll",
+      "type": "registry:ui",
+      "title": "Handy Scroll",
+      "description": "A pencil-drawn ruler on the right edge that tracks where you are on the page. Every section marked data-handy gets a longer tick, the tick under the scroll position stretches out in rose ink, and a notched paper tag in handwriting names the section you're reading. Hover a section tick to see its name, click it to scroll there. Measures on body resize, never on scroll. Pass a container ref to track a scroll box; selector, watch (the pathname) and className are also props.",
+      "dependencies": [
+        "framer-motion"
+      ],
+      "files": [
+        {
+          "path": "components/ui/HandyScroll.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "shelf-books",
+      "type": "registry:ui",
+      "title": "Shelf Books",
+      "description": "Real 3D books standing spine-out on a kraft plank, each at its true size: give a book its trim width, height and spine thickness in inches and it is drawn at that scale (ppi). Each book is one preserve-3d box with a front cover (an image, or a typeset one in the book's colours), back cover, a rounded spine that reads top to bottom, and a page block with uneven page edges; hardcovers get boards that overhang the pages, paperbacks sit flush. They drop onto the shelf one after another as the row scrolls into view; hovering, focusing or tapping a spine slides the book forward, lifts it and turns it to show the cover while its slot widens. Spines vary in thickness. dimmed fades books back without moving them; onPick reports the pulled-out index.",
+      "dependencies": [
+        "framer-motion"
+      ],
+      "files": [
+        {
+          "path": "components/ui/ShelfBooks.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "sketch-map",
+      "type": "registry:ui",
+      "title": "Sketch Map",
+      "description": "A world map drawn in pencil on cream paper. Coastlines wobble through an feTurbulence displacement filter, the sea carries little wave marks over a faint dashed graticule, and any country can be coloured in a pastel with pencil hatching on top. Places (real lon/lat) get a map pin, a pulsing you-are-here dot, a heart or a star, each with a handwritten label haloed in paper; dashed routes arc between them, draw themselves in and can fly a paper plane on a loop. Hovering or focusing a marker opens a paper tag with its note. Shows the whole world, fits to a set of countries (focus={[\"India\"]}) or to any [[w, s], [e, n]] box. Country shapes come from world-atlas through topojson-client and d3-geo; every projected number is rounded to one decimal so server and client markup match.",
+      "dependencies": [
+        "framer-motion",
+        "d3-geo",
+        "topojson-client",
+        "world-atlas"
+      ],
+      "files": [
+        {
+          "path": "components/ui/SketchMap.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "now-playing-card",
       "type": "registry:ui",
       "title": "Now Playing Card",
@@ -1390,6 +1562,49 @@
         },
         {
           "path": "components/ui/dj-controller/../turntable-card/motion.ts",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "sketch-tablet",
+      "type": "registry:ui",
+      "title": "Sketch Tablet",
+      "description": "A colouring tablet in machined black. The screen holds a line-art sketch; pick a colour on the rail and tap any area to fill it, the colour spreading out from where you tapped. The rail keys are colour (tap for the palette), eraser and undo; the square key goes to the next sketch, or clears this one if you hold it. Sketches are data: closed regions painted back to front plus ink-only lines, and sketchFromSvg() turns any SVG from Figma or Illustrator into one.",
+      "dependencies": [
+        "framer-motion"
+      ],
+      "files": [
+        {
+          "path": "components/ui/sketch-tablet/SketchTablet.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "components/ui/sketch-tablet/sketches.ts",
+          "type": "registry:ui"
+        },
+        {
+          "path": "components/ui/sketch-tablet/fromSvg.ts",
+          "type": "registry:ui"
+        },
+        {
+          "path": "components/ui/sketch-tablet/types.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "components/ui/sketch-tablet/SketchTabletDemo.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "components/ui/sketch-tablet/index.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "components/ui/sketch-tablet/../dj-controller/material.ts",
+          "type": "registry:ui"
+        },
+        {
+          "path": "components/ui/sketch-tablet/../dj-controller/controls/click.ts",
           "type": "registry:ui"
         }
       ]

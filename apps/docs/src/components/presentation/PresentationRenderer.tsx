@@ -143,6 +143,18 @@ const MatrixRain = dynamic(() => import("@ui/backgrounds/MatrixRain").then((m) =
 const TurntableCardLive = dynamic(() => import("@ui/animated/turntable-card").then((m) => m.TurntableCardLive));
 const SplitFlapBoardLive = dynamic(() => import("@ui/animated/split-flap-board").then((m) => m.SplitFlapBoardLive));
 const DjController = dynamic(() => import("@ui/animated/dj-controller").then((m) => m.DjController));
+const SketchTablet = dynamic(() => import("@ui/animated/sketch-tablet").then((m) => m.SketchTablet));
+const PaperDemo = dynamic(() => import("@ui/animated/paper-kit").then((m) => m.PaperDemo));
+const PaperBoardDemo = dynamic(() => import("@ui/animated/paper-kit").then((m) => m.PaperBoardDemo));
+const WashiTapeDemo = dynamic(() => import("@ui/animated/paper-kit").then((m) => m.WashiTapeDemo));
+const HighlighterDemo = dynamic(() => import("@ui/animated/paper-kit").then((m) => m.HighlighterDemo));
+const StickerDemo = dynamic(() => import("@ui/animated/paper-kit").then((m) => m.StickerDemo));
+const PencilRuleDemo = dynamic(() => import("@ui/animated/paper-kit").then((m) => m.PencilRuleDemo));
+const TornEdgeDemo = dynamic(() => import("@ui/animated/paper-kit").then((m) => m.TornEdgeDemo));
+const InkWashProgressDemo = dynamic(() => import("@ui/animated/paper-kit").then((m) => m.InkWashProgressDemo));
+const HandyScrollDemo = dynamic(() => import("@ui/animated/paper-kit").then((m) => m.HandyScrollDemo));
+const ShelfBooksDemo = dynamic(() => import("@ui/animated/paper-kit").then((m) => m.ShelfBooksDemo));
+const SketchMapDemo = dynamic(() => import("@ui/animated/paper-kit").then((m) => m.SketchMapDemo));
 const TicketPrinterLive = dynamic(() => import("@ui/animated/ticket-printer").then((m) => m.TicketPrinterLive));
 const NowPlayingCard = dynamic(() => import("@ui/animated/NowPlayingCard").then((m) => m.NowPlayingCard));
 const PixelMeltBackground = dynamic(() => import("@ui/backgrounds/PixelMelt").then((m) => m.PixelMeltBackground));
@@ -1866,6 +1878,34 @@ export function PresentationRenderer({
       return (
         <div className="w-full max-w-[1100px]">
           <DjController {...liveProps} />
+        </div>
+      );
+    case "paper-board":
+      return <PaperBoardDemo />;
+    case "paper":
+      return <PaperDemo {...liveProps} />;
+    case "washi-tape":
+      return <WashiTapeDemo {...liveProps} />;
+    case "highlighter":
+      return <HighlighterDemo {...liveProps} />;
+    case "sticker":
+      return <StickerDemo {...liveProps} />;
+    case "pencil-rule":
+      return <PencilRuleDemo {...liveProps} />;
+    case "torn-edge":
+      return <TornEdgeDemo {...liveProps} />;
+    case "ink-wash-progress":
+      return <InkWashProgressDemo />;
+    case "handy-scroll":
+      return <HandyScrollDemo {...liveProps} />;
+    case "shelf-books":
+      return <ShelfBooksDemo {...liveProps} />;
+    case "sketch-map":
+      return <SketchMapDemo {...liveProps} />;
+    case "sketch-tablet":
+      return (
+        <div className="w-full max-w-[900px]">
+          <SketchTablet {...liveProps} />
         </div>
       );
     case "ticket-printer":

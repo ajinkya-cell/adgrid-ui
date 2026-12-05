@@ -68,6 +68,8 @@ export { TiltedCollage } from "./animated/paper/TiltedCollage";
 export type { TiltedCollageProps } from "./animated/paper/TiltedCollage";
 export { TapedMarquee } from "./animated/paper/TapedMarquee";
 export type { TapedMarqueeProps, MarqueePhoto } from "./animated/paper/TapedMarquee";
+export { Paper, Tape, WashiTape, Highlight, Highlighter, Sticker, PencilRule, TornEdge, InkWashProgress, RoughBorder, PASTEL, PaperBoardDemo, PaperBoardDemo as PaperBoard, HandyScroll, ShelfBooks, SketchMap } from "./animated/paper-kit";
+export type { PaperProps, Pastel, Surface, TapeColor, TapePlacement, HandyScrollProps, ShelfBook, ShelfBooksProps, MapPlace, MapRoute, SketchMapProps } from "./animated/paper-kit";
 export { NowPlayingCard } from "./animated/NowPlayingCard";
 export type { Song } from "./animated/NowPlayingCard";
 export { TurntableCard, TurntableCardDemo, TurntableCardLive } from "./animated/turntable-card";
@@ -78,6 +80,8 @@ export { TicketPrinter, TicketPrinterDemo, TicketPrinterLive, Ticket, sampleDepl
 export type { TicketPrinterProps, TicketPrinterLiveProps, TicketPrinterDemoProps, TicketProps, DeployFeed, Deploy, DeployStatus, DeploySource } from "./animated/ticket-printer";
 export { DjController, DjControllerDemo, sampleDeckTracks } from "./animated/dj-controller";
 export type { DjControllerProps, DjControllerDemoProps, DeckTrack, PadMode } from "./animated/dj-controller";
+export { SketchTablet, SketchTabletDemo, sampleSketches, sketchFromSvg, DEFAULT_SKETCH_COLORS } from "./animated/sketch-tablet";
+export type { SketchTabletProps, SketchTabletDemoProps, Sketch, SketchRegion, Fills as SketchRegionFills, SketchFills } from "./animated/sketch-tablet";
 export { WheelPicker } from "./animated/WheelPicker";
 export type { WheelPickerProps, WheelPickerRef } from "./animated/WheelPicker";
 export { ExpandOnHover } from "./animated/expand-on-hover";

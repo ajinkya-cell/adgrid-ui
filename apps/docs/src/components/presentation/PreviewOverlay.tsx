@@ -23,6 +23,13 @@ const UI = {
   TurntableCardDemo: React.lazy(() => import("@ui/animated/turntable-card").then(m => ({ default: m.TurntableCardDemo }))),
   SplitFlapBoardDemo: React.lazy(() => import("@ui/animated/split-flap-board").then(m => ({ default: m.SplitFlapBoardDemo }))),
   DjControllerDemo: React.lazy(() => import("@ui/animated/dj-controller").then(m => ({ default: m.DjControllerDemo }))),
+  SketchTabletDemo: React.lazy(() => import("@ui/animated/sketch-tablet").then(m => ({ default: m.SketchTabletDemo }))),
+  Paper: React.lazy(() => import("@ui/animated/paper-kit").then(m => ({ default: m.Paper }))),
+  PaperTape: React.lazy(() => import("@ui/animated/paper-kit").then(m => ({ default: m.Tape }))),
+  PaperSticker: React.lazy(() => import("@ui/animated/paper-kit").then(m => ({ default: m.Sticker }))),
+  PaperPencilRule: React.lazy(() => import("@ui/animated/paper-kit").then(m => ({ default: m.PencilRule }))),
+  PaperTornEdge: React.lazy(() => import("@ui/animated/paper-kit").then(m => ({ default: m.TornEdge }))),
+  PaperHighlight: React.lazy(() => import("@ui/animated/paper-kit").then(m => ({ default: m.Highlight }))),
   TicketPrinterDemo: React.lazy(() => import("@ui/animated/ticket-printer").then(m => ({ default: m.TicketPrinterDemo }))),
   NowPlayingCard: React.lazy(() => import("@ui/animated/NowPlayingCard").then(m => ({ default: m.NowPlayingCard }))),
   SimpleCard: React.lazy(() => import("@ui/animated/SimpleCard").then(m => ({ default: m.SimpleCard }))),
@@ -159,6 +166,150 @@ export function MiniPreviewRenderer({ slug }: { slug: string }) {
         <div className="flex h-full w-full items-center justify-center p-4">
           <Suspense fallback={null}>
             <UI.DjControllerDemo autoPlay={false} />
+          </Suspense>
+        </div>
+      );
+    case "paper-board":
+      return (
+        <div className="flex h-full w-full items-center justify-center gap-4 rounded-2xl bg-[#efe6d6] p-5 text-[#2e2a33]">
+          <Suspense fallback={null}>
+            <UI.Paper tapeColor="blush" tilt={-3} seed={3} className="h-20 w-16" />
+            <UI.Paper surface="lined" marginLine tape="none" tilt={2} seed={8} className="h-20 w-16" />
+            <UI.Paper surface="pastel" tint="lavender" dogEar tapeColor="grid" tilt={-1} seed={12} className="h-20 w-16" />
+          </Suspense>
+        </div>
+      );
+    case "paper":
+      return (
+        <div className="flex h-full w-full items-center justify-center rounded-2xl bg-[#efe6d6] p-5 text-[#2e2a33]">
+          <Suspense fallback={null}>
+            <UI.Paper tapeColor="butter" tilt={-1.5} className="px-5 py-4 text-[22px]">
+              <span style={{ fontFamily: "var(--font-caveat, 'Caveat'), cursive" }}>a sheet of paper</span>
+            </UI.Paper>
+          </Suspense>
+        </div>
+      );
+    case "washi-tape":
+      return (
+        <div className="flex h-full w-full flex-col items-center justify-center gap-3 rounded-2xl bg-[#efe6d6] p-5">
+          <Suspense fallback={null}>
+            {(["blush", "lavender", "sage", "gingham"] as const).map((c, i) => (
+              <span key={c} className="relative block h-[26px] w-[120px]">
+                <UI.PaperTape color={c} width={120} rotate={i % 2 ? 2 : -2} className="left-0 top-0" />
+              </span>
+            ))}
+          </Suspense>
+        </div>
+      );
+    case "highlighter":
+      return (
+        <div className="flex h-full w-full items-center justify-center rounded-2xl bg-[#efe6d6] p-5 text-[24px] font-semibold text-[#2e2a33]">
+          <Suspense fallback={null}>
+            <span>
+              Things I&apos;ve{" "}
+              <span className="relative inline-block px-1">
+                <UI.PaperHighlight color="lavender" />
+                <span className="relative">built</span>
+              </span>
+            </span>
+          </Suspense>
+        </div>
+      );
+    case "sticker":
+      return (
+        <div className="flex h-full w-full flex-wrap content-center items-center justify-center gap-2.5 rounded-2xl bg-[#d2b48c] p-5">
+          <Suspense fallback={null}>
+            <UI.PaperSticker tint="blush" tilt={-4}>React</UI.PaperSticker>
+            <UI.PaperSticker tint="sky" tilt={3}>Figma</UI.PaperSticker>
+            <UI.PaperSticker tint="sage" tilt={-2}>Motion</UI.PaperSticker>
+          </Suspense>
+        </div>
+      );
+    case "pencil-rule":
+      return (
+        <div className="flex h-full w-full flex-col justify-center gap-3 rounded-2xl bg-[#fbf6ec] px-8 py-5 text-[#2e2a33]">
+          <Suspense fallback={null}>
+            <UI.PaperPencilRule seed={5} />
+            <UI.PaperPencilRule seed={6} />
+            <UI.PaperPencilRule seed={7} />
+          </Suspense>
+        </div>
+      );
+    case "torn-edge":
+      return (
+        <div className="flex h-full w-full flex-col justify-center overflow-hidden rounded-2xl bg-[#efe6d6]">
+          <Suspense fallback={null}>
+            <div className="text-[#fbf6ec]"><UI.PaperTornEdge seed={11} flip /></div>
+            <div className="h-10 bg-[#fbf6ec]" />
+            <div className="text-[#fbf6ec]"><UI.PaperTornEdge seed={18} /></div>
+          </Suspense>
+        </div>
+      );
+    case "ink-wash-progress":
+      return (
+        <div className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-2xl bg-[#efe6d6]">
+          <div
+            className="absolute inset-x-0 top-0 h-[10px] w-[62%] opacity-85"
+            style={{ background: "linear-gradient(90deg, #eea3b4, #c3aee8 45%, #f2b48a 80%, #a6d0ae)", maskImage: "linear-gradient(to bottom, rgba(0,0,0,0.6), #000 70%, transparent)" }}
+          />
+          <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#2e2a33]/50">scroll progress</span>
+        </div>
+      );
+    case "sketch-map":
+      return (
+        <div className="flex h-full w-full items-center justify-center overflow-hidden rounded-2xl bg-[#efe6d6]">
+          <svg width="150" height="96" viewBox="0 0 150 96" fill="none" strokeLinejoin="round" strokeLinecap="round">
+            <rect x="2" y="2" width="146" height="92" rx="4" fill="#fbf6ec" stroke="#2e2a33" strokeOpacity="0.25" />
+            <path d="M14 30 q8 -14 24 -10 q10 -6 14 6 q-4 12 -14 14 q-6 14 -4 26 q-10 -2 -12 -14 q-10 -6 -8 -22 Z" fill="#e9efe4" stroke="#2e2a33" strokeOpacity="0.45" />
+            <path d="M62 22 q14 -8 30 -4 q20 -4 34 6 q8 10 -2 16 q-8 2 -12 10 q-6 -4 -10 2 l-4 14 q-6 -8 -6 -16 q-10 -4 -14 2 q-4 10 -10 22 q-10 -10 -8 -24 q-8 -8 -2 -18 Z" fill="#e9efe4" stroke="#2e2a33" strokeOpacity="0.45" />
+            <path d="M98 44 l6 2 l-4 14 q-4 -6 -2 -16 Z" fill="#fbe8d6" stroke="#2e2a33" strokeOpacity="0.85" />
+            <path d="M74 60 Q84 34 101 46" stroke="#c2456b" strokeWidth="1.4" strokeDasharray="3 3.5" />
+            <path d="M84 41 l6 2 l-6 2 l1.5 -2 Z" fill="#fffdf6" stroke="#c2456b" strokeWidth="1" />
+            <path d="M101 46 C100 43 97 41 97 38 A4 4 0 1 1 105 38 C105 41 102 43 101 46 Z" fill="#c2456b" stroke="#2e2a33" strokeWidth="1" />
+            <circle cx="74" cy="60" r="3" fill="#f5bfca" stroke="#2e2a33" strokeWidth="1" />
+          </svg>
+        </div>
+      );
+    case "shelf-books":
+      return (
+        <div className="flex h-full w-full items-center justify-center overflow-hidden rounded-2xl bg-[#efe6d6]">
+          <div className="flex flex-col">
+            <div className="flex items-end gap-[2px] px-2">
+              {[["#f2b8a2", 15, 58], ["#1d3557", 18, 62], ["#a6d0ae", 13, 54], ["#7a3b3b", 17, 64], ["#e8c547", 14, 58], ["#c3aee8", 16, 60], ["#2f4a3a", 15, 62]].map(([c, w, h], i) =>
+                i === 3 ? (
+                  <div key={i} className="relative mb-1 h-[66px] w-[44px] -rotate-3 rounded-r-[2px] border border-black/20 p-1.5 shadow-md" style={{ background: c as string }}>
+                    <span className="block h-px w-4 bg-[#f3e3c8]/60" />
+                    <span className="mt-2 block text-[7px] font-medium leading-tight text-[#f3e3c8]">Middle&shy;march</span>
+                  </div>
+                ) : (
+                  <div key={i} className="rounded-[1px] border-y border-black/15" style={{ background: `linear-gradient(90deg, rgba(0,0,0,0.18), rgba(255,255,255,0.08) 40%, rgba(0,0,0,0.12)), ${c}`, width: w as number, height: h as number }} />
+                ),
+              )}
+            </div>
+            <div className="h-2 rounded-[1px] border border-[#2e2a33] bg-[#d2b48c]" />
+          </div>
+        </div>
+      );
+    case "handy-scroll":
+      return (
+        <div className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-2xl bg-[#efe6d6]">
+          <svg width="120" height="96" viewBox="0 0 120 96" fill="none" strokeLinecap="round">
+            {Array.from({ length: 14 }, (_, i) => {
+              const active = i === 6;
+              const sec = i === 1 || i === 9 || i === 12;
+              const len = active ? 30 : sec ? 16 : 8;
+              return <path key={i} d={`M${112 - len} ${8 + i * 6} L112 ${8 + i * 6 + (i % 3) * 0.4 - 0.4}`} stroke={active ? "#c2456b" : "#2e2a33"} strokeWidth={active ? 2.2 : sec ? 1.6 : 1.1} opacity={active ? 1 : sec ? 0.55 : 0.25} />;
+            })}
+            <rect x="12" y="35" width="62" height="20" rx="4" fill="#fffdf6" stroke="#2e2a33" strokeWidth="1.3" transform="rotate(-2 43 45)" />
+            <text x="43" y="49.5" textAnchor="middle" fontSize="14" fill="#2e2a33" style={{ fontFamily: "'Caveat', cursive" }} transform="rotate(-2 43 45)">Notebook</text>
+          </svg>
+        </div>
+      );
+    case "sketch-tablet":
+      return (
+        <div className="flex h-full w-full items-center justify-center p-4">
+          <Suspense fallback={null}>
+            <UI.SketchTabletDemo />
           </Suspense>
         </div>
       );
