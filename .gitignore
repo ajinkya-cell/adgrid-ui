@@ -46,3 +46,9 @@ apps/promo/
 apps/promo-2/
 apps/docs/public/promo/
 .claude/worktrees/
+
+# Parked components (kept local, off the site for now)
+packages/ui/src/animated/dj-controller/
+packages/ui/src/animated/sketch-tablet/
+apps/docs/public/r/dj-controller.json
+apps/docs/public/r/sketch-tablet.json

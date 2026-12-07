@@ -142,8 +142,6 @@ const HandDrawnHatchingLanding = dynamic(() => import("./HandDrawnHatchingLandin
 const MatrixRain = dynamic(() => import("@ui/backgrounds/MatrixRain").then((m) => m.MatrixRain));
 const TurntableCardLive = dynamic(() => import("@ui/animated/turntable-card").then((m) => m.TurntableCardLive));
 const SplitFlapBoardLive = dynamic(() => import("@ui/animated/split-flap-board").then((m) => m.SplitFlapBoardLive));
-const DjController = dynamic(() => import("@ui/animated/dj-controller").then((m) => m.DjController));
-const SketchTablet = dynamic(() => import("@ui/animated/sketch-tablet").then((m) => m.SketchTablet));
 const PaperDemo = dynamic(() => import("@ui/animated/paper-kit").then((m) => m.PaperDemo));
 const PaperBoardDemo = dynamic(() => import("@ui/animated/paper-kit").then((m) => m.PaperBoardDemo));
 const WashiTapeDemo = dynamic(() => import("@ui/animated/paper-kit").then((m) => m.WashiTapeDemo));
@@ -1874,12 +1872,6 @@ export function PresentationRenderer({
       return <TurntableCardLive {...liveProps} open={liveProps.open ? true : undefined} />;
     case "split-flap-board":
       return <SplitFlapBoardLive {...liveProps} open={liveProps.open ? true : undefined} />;
-    case "dj-controller":
-      return (
-        <div className="w-full max-w-[1100px]">
-          <DjController {...liveProps} />
-        </div>
-      );
     case "paper-board":
       return <PaperBoardDemo />;
     case "paper":
@@ -1902,12 +1894,6 @@ export function PresentationRenderer({
       return <ShelfBooksDemo {...liveProps} />;
     case "sketch-map":
       return <SketchMapDemo {...liveProps} />;
-    case "sketch-tablet":
-      return (
-        <div className="w-full max-w-[900px]">
-          <SketchTablet {...liveProps} />
-        </div>
-      );
     case "ticket-printer":
       // Room below for the strip it feeds out on hover. With no deploy endpoint configured it prints samples on a loop.
       return (

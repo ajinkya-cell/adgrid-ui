@@ -78,10 +78,6 @@ export { SplitFlapBoard, SplitFlapBoardDemo, SplitFlapBoardLive, FlapBoard } fro
 export type { SplitFlapBoardProps, SplitFlapBoardLiveProps, FlapBoardProps, CommitFeed, Commit as SplitFlapCommit } from "./animated/split-flap-board";
 export { TicketPrinter, TicketPrinterDemo, TicketPrinterLive, Ticket, sampleDeploys, useSimulatedDeploys } from "./animated/ticket-printer";
 export type { TicketPrinterProps, TicketPrinterLiveProps, TicketPrinterDemoProps, TicketProps, DeployFeed, Deploy, DeployStatus, DeploySource } from "./animated/ticket-printer";
-export { DjController, DjControllerDemo, sampleDeckTracks } from "./animated/dj-controller";
-export type { DjControllerProps, DjControllerDemoProps, DeckTrack, PadMode } from "./animated/dj-controller";
-export { SketchTablet, SketchTabletDemo, sampleSketches, sketchFromSvg, DEFAULT_SKETCH_COLORS } from "./animated/sketch-tablet";
-export type { SketchTabletProps, SketchTabletDemoProps, Sketch, SketchRegion, Fills as SketchRegionFills, SketchFills } from "./animated/sketch-tablet";
 export { WheelPicker } from "./animated/WheelPicker";
 export type { WheelPickerProps, WheelPickerRef } from "./animated/WheelPicker";
 export { ExpandOnHover } from "./animated/expand-on-hover";

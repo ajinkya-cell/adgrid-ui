@@ -22,8 +22,6 @@ const UI = {
   TextShuffle: React.lazy(() => import("@ui/animated/text-shuffle").then(m => ({ default: m.TextShuffle }))),
   TurntableCardDemo: React.lazy(() => import("@ui/animated/turntable-card").then(m => ({ default: m.TurntableCardDemo }))),
   SplitFlapBoardDemo: React.lazy(() => import("@ui/animated/split-flap-board").then(m => ({ default: m.SplitFlapBoardDemo }))),
-  DjControllerDemo: React.lazy(() => import("@ui/animated/dj-controller").then(m => ({ default: m.DjControllerDemo }))),
-  SketchTabletDemo: React.lazy(() => import("@ui/animated/sketch-tablet").then(m => ({ default: m.SketchTabletDemo }))),
   Paper: React.lazy(() => import("@ui/animated/paper-kit").then(m => ({ default: m.Paper }))),
   PaperTape: React.lazy(() => import("@ui/animated/paper-kit").then(m => ({ default: m.Tape }))),
   PaperSticker: React.lazy(() => import("@ui/animated/paper-kit").then(m => ({ default: m.Sticker }))),
@@ -161,14 +159,6 @@ export function MiniPreviewRenderer({ slug }: { slug: string }) {
           </Suspense>
         </div>
       );
-    case "dj-controller":
-      return (
-        <div className="flex h-full w-full items-center justify-center p-4">
-          <Suspense fallback={null}>
-            <UI.DjControllerDemo autoPlay={false} />
-          </Suspense>
-        </div>
-      );
     case "paper-board":
       return (
         <div className="flex h-full w-full items-center justify-center gap-4 rounded-2xl bg-[#efe6d6] p-5 text-[#2e2a33]">
@@ -303,14 +293,6 @@ export function MiniPreviewRenderer({ slug }: { slug: string }) {
             <rect x="12" y="35" width="62" height="20" rx="4" fill="#fffdf6" stroke="#2e2a33" strokeWidth="1.3" transform="rotate(-2 43 45)" />
             <text x="43" y="49.5" textAnchor="middle" fontSize="14" fill="#2e2a33" style={{ fontFamily: "'Caveat', cursive" }} transform="rotate(-2 43 45)">Notebook</text>
           </svg>
-        </div>
-      );
-    case "sketch-tablet":
-      return (
-        <div className="flex h-full w-full items-center justify-center p-4">
-          <Suspense fallback={null}>
-            <UI.SketchTabletDemo />
-          </Suspense>
         </div>
       );
     case "ticket-printer":
