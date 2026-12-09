@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useEffect, type ReactNode } from "react";
+import { useState, useRef, type ReactNode } from "react";
 import { Roughly } from "@ui/animated/Roughly";
 import { RoughCircle } from "@ui/animated/roughly/RoughCircle";
 import { RoughUnderline } from "@ui/animated/roughly/RoughUnderline";
@@ -16,6 +16,7 @@ import { RoughSticky } from "@ui/animated/roughly/RoughSticky";
 import { VoidButton } from "@ui/animated/VoidButton";
 import { EventHorizon } from "./EventHorizon";
 import { SkillShowcase } from "./SkillShowcase";
+import { RoughlyBento } from "./RoughlyBento";
 import type {
   RoughlyType,
   BracketSide,
@@ -416,25 +417,6 @@ export default function RoughlyPage() {
   const [copiedCode, setCopiedCode] = useState(false);
   const [copiedInstall, setCopiedInstall] = useState(false);
   const playgroundRef = useRef<HTMLElement>(null);
-  const [editorialRevision, setEditorialRevision] = useState(0);
-
-  // Monitor layout shifts in the interactive playground so the editorial showcase re-anchors
-  useEffect(() => {
-    const el = playgroundRef.current;
-    if (!el || typeof ResizeObserver === "undefined") return undefined;
-
-    let prevHeight = el.offsetHeight;
-    const observer = new ResizeObserver(() => {
-      const currentHeight = el.offsetHeight;
-      if (Math.abs(currentHeight - prevHeight) > 10) {
-        prevHeight = currentHeight;
-        setEditorialRevision((r) => r + 1);
-      }
-    });
-
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
 
   const typePresets: {
     id: RoughlyType;
@@ -2106,95 +2088,15 @@ export default function RoughlyPage() {
           </div>
         </section>
 
-        {/* ── 3. Editorial In-Context Showcase ─────────────────── */}
-        <section
-          key={`${selectedType}-${editorialRevision}`}
-          className="roughly-playground space-y-6 max-w-5xl mx-auto w-full font-inter"
-        >
+        {/* ── 3. In Context (stageshow bento) ───────────────────── */}
+        <section className="roughly-playground space-y-6 max-w-5xl mx-auto w-full font-inter">
           <div className="flex items-center gap-2 border-b border-white/[0.08] pb-3">
             <BookOpen className="w-4 h-4 text-indigo-400" />
             <h2 className="text-xs uppercase tracking-widest text-neutral-400 font-medium">
-              Editorial Typography Demonstration
+              In Context
             </h2>
           </div>
-
-          <div className={`relative p-6 sm:p-10 rounded-2xl space-y-6 leading-relaxed text-sm sm:text-base text-neutral-300 font-normal ${PLAYGROUND_PANEL_CLASS}`}>
-            <p className="relative">
-              Void UI components are designed with{" "}
-              <Roughly.Highlight color="#4338CA">
-                tactile physical friction
-              </Roughly.Highlight>
-              , transforming sterile digital surfaces into visceral instruments. Rather than flattening user interfaces, we introduce deliberate resistance and{" "}
-              <Roughly.Underline variant="wavy" color="#6366F1">
-                dynamic spring dynamics
-              </Roughly.Underline>
-              .
-            </p>
-
-            <p className="relative">
-              In traditional software development, designers often rely on{" "}
-              <Roughly.Strike variant="double" color="#EF4444">
-                bland grey boxes
-              </Roughly.Strike>{" "}
-              and lifeless borders. With Roughly, you can draw attention to{" "}
-              <Roughly.Circle color="#EC4899" paddingX={1} paddingY={6}>
-                critical insights
-              </Roughly.Circle>{" "}
-              or mark deprecated features with an organic{" "}
-              <Roughly.Cross variant="single" color="#F43F5E">
-                cross out
-              </Roughly.Cross>
-              .
-            </p>
-
-            <div className="relative py-2 pl-4">
-              <Roughly.Bracket side="left" bracketStyle="curly" color="#F59E0B">
-                <div className="space-y-1.5 text-xs sm:text-sm text-neutral-400 pl-2">
-                  <p>• Zero layout shift on page reloads</p>
-                  <p>• Sized to encompass all tall ascenders and low descenders</p>
-                  <p>• Scroll-triggered hardware-accelerated SVG draw animation</p>
-                </div>
-              </Roughly.Bracket>
-            </div>
-
-            <p className="relative">
-              Every annotation is enclosed in a{" "}
-              <Roughly.Box color="#10B981" variant="double">
-                hand-drawn rough frame
-              </Roughly.Box>{" "}
-              with natural corner overshoots and fluid double stroke sketch loops.
-            </p>
-
-            <p className="relative pt-3">
-              Direct the reader&apos;s gaze with an expressive{" "}
-              <RoughArrow
-                label="Direct vector pointing ✨"
-                placement="top-right"
-                variant="curved"
-                color="#F59E0B"
-                distance={55}
-              >
-                hand-drawn callout arrow
-              </RoughArrow>{" "}
-              that automatically calculates its trajectory, clearance, and entry angle directly onto the target word.
-            </p>
-
-
-            <div className="relative grid gap-1.5 sm:grid-cols-2 text-sm">
-              <Roughly.Check mark="check">Draws on scroll, zero layout shift</Roughly.Check>
-              <Roughly.Check mark="cross">No canvas, no images</Roughly.Check>
-              <Roughly.Check mark="check">Sized to the line it sits beside</Roughly.Check>
-              <Roughly.Check mark="cross">Pixel-perfect machine strokes</Roughly.Check>
-            </div>
-
-            <p className="relative pt-14">
-              Leave a reviewer&apos;s aside with a{" "}
-              <RoughSticky note="pinned right here!" placement="top-right" paper="#FBCFE8" offset={-4}>
-                sticky note callout
-              </RoughSticky>{" "}
-              that slaps onto the page.
-            </p>
-          </div>
+          <RoughlyBento />
         </section>
 
         {/* ── 3b. Agent Skill: before/after demo + download ─────── */}

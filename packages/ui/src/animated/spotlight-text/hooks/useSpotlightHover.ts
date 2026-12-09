@@ -2,6 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
+/**
+ * Hover state for the bulbs. Pointer events, so a mouse lights them on hover
+ * and a finger lights them while it's held down.
+ */
 export function useSpotlightHover() {
   const containerRef = useRef<HTMLDivElement>(null);
   const textLayerRef = useRef<HTMLSpanElement>(null);
@@ -16,10 +20,14 @@ export function useSpotlightHover() {
     return () => mql.removeEventListener("change", handler);
   }, []);
 
-  const handleMouseEnter = useCallback(() => setIsHovered(true), []);
-  const handleMouseLeave = useCallback(() => setIsHovered(false), []);
-  const handleTouchStart = useCallback(() => setIsHovered(true), []);
-  const handleTouchEnd = useCallback(() => setIsHovered(false), []);
+  const onPointerEnter = useCallback(() => setIsHovered(true), []);
+  const onPointerLeave = useCallback(() => setIsHovered(false), []);
+  const onPointerDown = useCallback((e: React.PointerEvent) => {
+    if (e.pointerType !== "mouse") setIsHovered(true);
+  }, []);
+  const onPointerUp = useCallback((e: React.PointerEvent) => {
+    if (e.pointerType !== "mouse") setIsHovered(false);
+  }, []);
 
   return {
     containerRef,
@@ -27,10 +35,11 @@ export function useSpotlightHover() {
     isHovered,
     reducedMotion,
     handlers: {
-      onMouseEnter: handleMouseEnter,
-      onMouseLeave: handleMouseLeave,
-      onTouchStart: handleTouchStart,
-      onTouchEnd: handleTouchEnd,
+      onPointerEnter,
+      onPointerLeave,
+      onPointerDown,
+      onPointerUp,
+      onPointerCancel: onPointerUp,
     },
   };
 }

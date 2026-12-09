@@ -200,7 +200,7 @@
       "name": "spotlight-text",
       "type": "registry:ui",
       "title": "Spotlight Text",
-      "description": "Debossed display text with a cursor-following spotlight clipped to glyph shapes and a minimal glowing bulb on the dot of 'i' and 'j'.",
+      "description": "Debossed display text where the dot of every 'i' and 'j' is a small bulb. Hover and the bulbs flicker on and glow, their light clipped to the glyph shapes; the letters lift while lit, and the light comes on quickly and cools off slowly.",
       "files": [
         {
           "path": "components/ui/spotlight-text/index.ts",
@@ -2244,7 +2244,7 @@
       "name": "gauge",
       "type": "registry:ui",
       "title": "Gauge",
-      "description": "An instrument card: a dial of machined segments around a recessed face. Segments between the origin and the value rise to popout, the leading one runs long as the needle, and the value sits in the face. Low, high and optimum work like the native <meter>, with a status chip in the header and a real meter underneath.",
+      "description": "An instrument card with a precision dial: a fine tick scale with quarter majors, a groove cut into the card, and the span from the origin to the value rising out of it as a popout bar with a light thumb at the value. The value reads large in the open centre. Low, high and optimum work like the native <meter>, with a status chip in the header and a real meter underneath.",
       "dependencies": [
         "framer-motion"
       ],

@@ -59,7 +59,103 @@ const UI = {
 
 const imageOne = "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=400&q=80";
 
-export function MiniPreviewRenderer({ slug }: { slug: string }) {
+// Every component without a hand-made mini preview renders itself: the same
+// PresentationRenderer /present uses, drawn at a larger design size and scaled
+// into the card. The transform also contains any position:fixed parts.
+const PresentationRenderer = React.lazy(() =>
+  import("./PresentationRenderer").then((m) => ({ default: m.PresentationRenderer }))
+);
+
+const CARD_W = 332; // 340 card minus the 4px frame on each side
+const CARD_H = 212;
+
+function PreviewFallback({ entry, loading = false }: { entry: RegistryEntry; loading?: boolean }) {
+  return (
+    <div className="font-inter flex h-full w-full flex-col justify-end gap-1 p-5">
+      {loading ? (
+        <span
+          aria-hidden
+          className="mb-auto h-4 w-4 animate-spin rounded-full border-[1.5px] border-white/15 border-t-neutral-100 motion-reduce:animate-none"
+        />
+      ) : null}
+      <div className="text-sm font-medium tracking-tight text-neutral-100">{entry.name}</div>
+      <p className="line-clamp-2 text-[13px] leading-relaxed text-neutral-400">{entry.description}</p>
+    </div>
+  );
+}
+
+function LivePreview({ entry }: { entry: RegistryEntry }) {
+  // Pages and backgrounds are composed for a screen: draw them at 4x and scale to a quarter.
+  const full = entry.presentationStrategy === "fullscreen" || entry.presentationStrategy === "cover";
+  if (full) {
+    return (
+      <Suspense fallback={<PreviewFallback entry={entry} loading />}>
+        <div className="absolute inset-0 overflow-hidden">
+          <div
+            className="absolute left-0 top-0 flex items-center justify-center"
+            style={{ width: CARD_W * 4, height: CARD_H * 4, transform: "scale(0.25)", transformOrigin: "0 0" }}
+          >
+            <PresentationRenderer entry={entry} mode="gallery" />
+          </div>
+        </div>
+      </Suspense>
+    );
+  }
+  return (
+    <Suspense fallback={<PreviewFallback entry={entry} loading />}>
+      <FittedPreview entry={entry} />
+    </Suspense>
+  );
+}
+
+// Small components: lay out on a stage 2.5x the card, measure what they drew,
+// and scale that to fit with some air (never above 1:1).
+const STAGE = 2.5;
+function FittedPreview({ entry }: { entry: RegistryEntry }) {
+  const ref = React.useRef<HTMLDivElement>(null);
+  const [scale, setScale] = useState<number | null>(null);
+  // Width-filling components (w-full) collapse in a shrink-wrapped box: give those the whole stage.
+  const [fill, setFill] = useState(false);
+  React.useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const fit = () => {
+      const w = el.offsetWidth;
+      const h = el.offsetHeight;
+      if (!fill && w < 48) {
+        setFill(true);
+        return;
+      }
+      if (!w || !h) return;
+      setScale(Math.min(1, (CARD_W * 0.86) / w, (CARD_H * 0.82) / h));
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [fill]);
+  const s = scale ?? 1 / STAGE;
+  return (
+    <div className="absolute inset-0 overflow-hidden">
+      <div
+        className="absolute left-1/2 top-1/2 flex items-center justify-center"
+        style={{
+          width: CARD_W * STAGE,
+          height: CARD_H * STAGE,
+          transform: `translate(-50%, -50%) scale(${s})`,
+          opacity: scale === null ? 0 : 1,
+          transition: "opacity 200ms cubic-bezier(0.32,0.72,0,1)",
+        }}
+      >
+        <div ref={ref} className={fill ? "w-full max-h-full" : "max-h-full max-w-full"}>
+          <PresentationRenderer entry={entry} mode="gallery" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function MiniPreviewRenderer({ slug, entry }: { slug: string; entry: RegistryEntry }) {
   switch (slug) {
     // ── Buttons ──────────────────────────────────────────────────────────
     case "void-button":
@@ -545,17 +641,9 @@ export function MiniPreviewRenderer({ slug }: { slug: string }) {
         </div>
       );
 
-    // ── Fallback placeholder with nice tech details ──────────────────────
+    // ── Everything else: the component itself, scaled into the card ──────
     default:
-      return (
-        <div className="flex h-full w-full flex-col justify-center p-6 text-left border border-white/5 bg-[#0f0f0f]/40 backdrop-blur-md rounded-2xl">
-          <div className="font-mono text-[9px] uppercase tracking-widest text-[#a78bfa]/70 mb-2">Interactive Preview</div>
-          <div className="font-sans text-sm font-semibold text-white/90 mb-1">{slug.replace(/-/g, " ").toUpperCase()}</div>
-          <p className="font-sans text-xs text-white/40 leading-normal line-clamp-3">
-            Click to enter presentation mode and inspect the full-screen implementation of this custom reactive UI component.
-          </p>
-        </div>
-      );
+      return <LivePreview entry={entry} />;
   }
 }
 
@@ -565,21 +653,17 @@ interface PreviewOverlayProps {
   anchorRect: DOMRect | null;
 }
 
-class MiniPreviewErrorBoundary extends React.Component<{ slug: string; children: React.ReactNode }, { hasError: boolean }> {
+class MiniPreviewErrorBoundary extends React.Component<{ entry: RegistryEntry; children: React.ReactNode }, { hasError: boolean }> {
   state = { hasError: false };
   static getDerivedStateFromError() {
     return { hasError: true };
   }
   componentDidCatch(error: Error) {
-    console.warn(`Mini preview failed for ${this.props.slug}:`, error);
+    console.warn(`Mini preview failed for ${this.props.entry.slug}:`, error);
   }
   render() {
     if (this.state.hasError) {
-      return (
-        <div className="flex h-full w-full items-center justify-center p-4 text-[11px] font-mono text-white/40">
-          Preview unavailable
-        </div>
-      );
+      return <PreviewFallback entry={this.props.entry} />;
     }
     return this.props.children;
   }
@@ -624,14 +708,27 @@ export function PreviewOverlay({ isVisible, entry, anchorRect }: PreviewOverlayP
             duration: 0.18,
             ease: [0.4, 0, 0.2, 1],
           }}
-          className="pointer-events-none overflow-hidden rounded-2xl border border-white/10 bg-[#0a0a0a]/95 p-1 shadow-[0_20px_60px_rgba(0,0,0,0.65),inset_0_1.5px_0_rgba(255,255,255,0.08)] backdrop-blur-xl"
+          className="pointer-events-none overflow-hidden rounded-2xl border border-white/[0.08] p-1"
         >
-          {/* Subtle tech border overlay */}
-          <div className="absolute inset-0 border border-violet-500/5 rounded-2xl pointer-events-none z-30" />
-          
-          <div className="relative h-full w-full overflow-hidden rounded-xl bg-black/40">
-            <MiniPreviewErrorBoundary slug={entry.slug}>
-              <MiniPreviewRenderer slug={entry.slug} />
+          {/* Raised surface with the top-lit bevel (void-ui material) */}
+          <div
+            aria-hidden
+            className="absolute inset-0 rounded-2xl"
+            style={{
+              background: "linear-gradient(180deg, #1b1b1d 0%, #151516 100%)",
+              boxShadow:
+                "inset 0 1.5px 0 0 rgba(255,255,255,0.08), inset 0 -1.5px 0 0 rgba(0,0,0,0.45), 0 40px 100px -20px rgba(0,0,0,0.9), 0 8px 24px -6px rgba(0,0,0,0.7)",
+            }}
+          />
+          <span
+            aria-hidden
+            className="absolute inset-x-5 top-0 z-30 h-[1.5px]"
+            style={{ background: "linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.18) 25%, rgba(255,255,255,0.32) 50%, rgba(255,255,255,0.18) 75%, transparent 100%)" }}
+          />
+          {/* Recessed tray holding the preview */}
+          <div className="relative h-full w-full overflow-hidden rounded-xl bg-[#0c0c0d]">
+            <MiniPreviewErrorBoundary entry={entry}>
+              <MiniPreviewRenderer slug={entry.slug} entry={entry} />
             </MiniPreviewErrorBoundary>
           </div>
         </motion.div>

@@ -11,6 +11,7 @@ import { RoughBox } from "@ui/animated/roughly/RoughBox";
 import { RoughBracket } from "@ui/animated/roughly/RoughBracket";
 import { registry } from "@/registry";
 import { LinkedinOriginal } from "devicons-react";
+import { HomeBento } from "@/components/site/HomeBento";
 
 const ROUGH_COLOR = "#7577e6";
 
@@ -196,6 +197,16 @@ export default function HomePage() {
             </p>
           </article>
         </motion.div>
+
+        {/* ── Why Void UI (bento) ───────────────────────────────── */}
+        <motion.section variants={itemVariants} className="space-y-4 pt-12">
+          <div className="border-b border-white/[0.08] pb-2">
+            <h2 className="text-xs uppercase tracking-widest text-neutral-400">
+              Why Void UI
+            </h2>
+          </div>
+          <HomeBento total={registry.length} />
+        </motion.section>
 
         {/* ── About the Creator ─────────────────────────────────── */}
         <motion.section variants={itemVariants} className="space-y-4">

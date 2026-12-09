@@ -4,6 +4,7 @@ import { forwardRef, useId, useState, type ReactNode } from "react";
 import { cn } from "../lib/utils";
 import { ChartCard, ChartTray, PopoutGradient, Swatch, type ChartCardProps } from "./ChartCard";
 import { useTween, useWidth } from "./hooks";
+import { DIM_IN, DIM_OUT } from "./motion";
 import { compact, ringSegment, sliceFill } from "./scale";
 
 // Parts of a whole, as a ring of machined segments in a recessed socket. The first slice is
@@ -58,6 +59,8 @@ export const DonutChart = forwardRef<HTMLDivElement, DonutChartProps>(function D
   const raw = data.map((d) => Math.max(0, d.value));
   const values = useTween(raw, false);
   const [sweep] = useTween([1], animateOnMount, 1);
+  // The hovered slice eases outward instead of jumping (and back, a touch slower).
+  const lifts = useTween(data.map((_, i) => (active === i ? 3 : 0)), false, active != null ? 0.2 : 0.3);
   const total = values.reduce((a, b) => a + b, 0);
   const targetTotal = raw.reduce((a, b) => a + b, 0);
   const side = width === 0 || width >= 340;
@@ -104,14 +107,13 @@ export const DonutChart = forwardRef<HTMLDivElement, DonutChartProps>(function D
             <path d={ringSegment(c, c, r0, r1, 0, 360)} fill="#070707" />
             {slices.map(({ i, start, span }) => {
               if (span <= gapDeg) return null;
-              const lift = active === i ? 3 : 0;
+              const lift = lifts[i] ?? 0;
               return (
                 <path
                   key={i}
                   d={ringSegment(c, c, r0 && r0 + lift * 0.3, r1 + lift, start + gapDeg / 2, start + span - gapDeg / 2)}
                   fill={sliceFill(i, `${uid}-pop`)}
-                  className="transition-opacity duration-150"
-                  style={{ opacity: active != null && active !== i ? 0.45 : 1 }}
+                  style={{ opacity: active != null && active !== i ? 0.45 : 1, transition: active != null ? DIM_IN : DIM_OUT }}
                   onPointerEnter={() => setActive(i)}
                 />
               );
@@ -122,8 +124,14 @@ export const DonutChart = forwardRef<HTMLDivElement, DonutChartProps>(function D
           </svg>
           {r0 > 0 && (
             <div aria-hidden className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
-              <span className="text-[22px] font-semibold leading-none tracking-[-0.04em] text-neutral-100 tabular-nums">{face.value}</span>
-              <span className="mt-1.5 max-w-[60%] truncate text-[11px] text-neutral-500">{face.label}</span>
+              {/* transitions.dev "text swap soft": the centre re-enters with a short fade and blur. */}
+              <style>{SWAP_CSS}</style>
+              <span key={`v-${face.value}`} className="v-swap text-[22px] font-semibold leading-none tracking-[-0.04em] text-neutral-100 tabular-nums">
+                {face.value}
+              </span>
+              <span key={`l-${String(face.label)}`} className="v-swap mt-1.5 max-w-[60%] truncate text-[11px] text-neutral-500">
+                {face.label}
+              </span>
             </div>
           )}
         </div>
@@ -159,3 +167,9 @@ export const DonutChart = forwardRef<HTMLDivElement, DonutChartProps>(function D
 });
 
 export default DonutChart;
+
+const SWAP_CSS = `
+.v-swap{animation:v-swap-in 220ms cubic-bezier(0.22,1,0.36,1) both}
+@keyframes v-swap-in{from{opacity:0;filter:blur(2px);transform:translateY(2px)}}
+@media (prefers-reduced-motion:reduce){.v-swap{animation:none}}
+`;

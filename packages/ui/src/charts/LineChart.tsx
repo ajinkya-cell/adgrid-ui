@@ -1,10 +1,11 @@
 "use client";
 
-import { forwardRef, useId, type PointerEvent } from "react";
+import { forwardRef, useEffect, useId, useRef, type PointerEvent } from "react";
 import { ChartCard, ChartTray, type ChartCardProps } from "./ChartCard";
 import { ChartTooltip } from "./ChartTooltip";
 import { XLabels, YGrid, labelWidth } from "./axes";
 import { useActiveIndex, useTween, useWidth } from "./hooks";
+import { MOVE } from "./motion";
 import { areaPath, compact, linear, linePath, niceDomain, num, smoothPath, tone, type Pt } from "./scale";
 
 // Lines over time, lit from above. The first series is the popout line, the lightest thing in the
@@ -72,6 +73,14 @@ export const LineChart = forwardRef<HTMLDivElement, LineChartProps>(function Lin
   const raw = series.flatMap((s) => data.map((d) => num(d[s.key])));
   const shown = useTween(raw, animateOnMount);
   const { active, setActive, focusProps } = useActiveIndex(n);
+  // The crosshair stays mounted at the last point so it can fade out, and glides between points
+  // only while it is already showing (it snaps into place on the first hover).
+  const last = useRef<number | null>(null);
+  const glide = active != null && last.current != null;
+  const at = active ?? last.current;
+  useEffect(() => {
+    last.current = active;
+  });
 
   const dataMin = raw.length ? Math.min(...raw) : 0;
   const dataMax = raw.length ? Math.max(...raw) : 1;
@@ -147,17 +156,25 @@ export const LineChart = forwardRef<HTMLDivElement, LineChartProps>(function Lin
               <Pearl x={xAt(n - 1)} y={yAt(shown[n - 1])} tone={toneOf(0)} />
             )}
 
-            {active != null && (
-              <g>
+            {at != null && at < n && (
+              <g
+                className="motion-reduce:![transition:none]"
+                style={{
+                  opacity: active != null ? 1 : 0,
+                  transition: active != null ? "opacity 150ms ease-out" : "opacity 200ms ease-out",
+                }}
+              >
                 <line
-                  x1={Math.round(xAt(active)) + 0.5}
-                  x2={Math.round(xAt(active)) + 0.5}
+                  x1={0.5}
+                  x2={0.5}
                   y1={PAD.t - 6}
                   y2={height - PAD.b}
                   stroke="rgba(255,255,255,0.12)"
+                  className="motion-reduce:![transition:none]"
+                  style={{ transform: `translateX(${Math.round(xAt(at))}px)`, transition: glide ? `transform ${MOVE}` : "none" }}
                 />
                 {series.map((s, si) => (
-                  <Pearl key={s.key} x={xAt(active)} y={yAt(shown[si * n + active])} tone={toneOf(si)} />
+                  <Pearl key={s.key} x={xAt(at)} y={yAt(shown[si * n + at])} tone={toneOf(si)} glide={glide} />
                 ))}
               </g>
             )}
@@ -194,16 +211,16 @@ export const LineChart = forwardRef<HTMLDivElement, LineChartProps>(function Lin
 });
 
 /** A data point: a popout pearl seated in a ring of the tray's colour; hollow for later series. */
-export function Pearl({ x, y, tone: i, r = 3.5 }: { x: number; y: number; tone: number; r?: number }) {
+export function Pearl({ x, y, tone: i, r = 3.5, glide = false }: { x: number; y: number; tone: number; r?: number; glide?: boolean }) {
   const t = tone(i);
   return (
-    <g aria-hidden>
-      <circle cx={x} cy={y} r={r + 2.5} fill="#0c0c0d" />
-      {i === 0 ? (
-        <circle cx={x} cy={y} r={r} fill="#f5f5f5" />
-      ) : (
-        <circle cx={x} cy={y} r={r - 0.75} fill="#0c0c0d" stroke={t.stroke} strokeWidth="1.5" />
-      )}
+    <g
+      aria-hidden
+      className="motion-reduce:![transition:none]"
+      style={{ transform: `translate(${x}px, ${y}px)`, transition: glide ? `transform ${MOVE}` : "none" }}
+    >
+      <circle r={r + 2.5} fill="#0c0c0d" />
+      {i === 0 ? <circle r={r} fill="#f5f5f5" /> : <circle r={r - 0.75} fill="#0c0c0d" stroke={t.stroke} strokeWidth="1.5" />}
     </g>
   );
 }

@@ -6,6 +6,7 @@ import { ChartCard, ChartTray, PopoutGradient, Swatch, type ChartCardProps } fro
 import { ChartTooltip } from "./ChartTooltip";
 import { XLabels, YGrid, labelWidth } from "./axes";
 import { useActiveIndex, useTween, useWidth } from "./hooks";
+import { DIM_IN, DIM_OUT } from "./motion";
 import type { ChartSeries, Datum } from "./LineChart";
 import { barPath, compact, linear, niceDomain, num, tone } from "./scale";
 
@@ -102,10 +103,8 @@ export const BarChart = forwardRef<HTMLDivElement, BarChartProps>(function BarCh
                 key={i}
                 role="listitem"
                 onPointerEnter={() => setActive(i)}
-                className={cn(
-                  "transition-opacity duration-150",
-                  active != null && active !== i && "opacity-45"
-                )}
+                className={cn(active != null && active !== i && "opacity-45")}
+                style={{ transition: active != null ? DIM_IN : DIM_OUT }}
               >
                 <div className="flex items-baseline justify-between gap-3 text-xs">
                   <span className={cn("truncate transition-colors duration-150", active === i ? "text-neutral-100" : "text-neutral-400")}>
@@ -247,8 +246,7 @@ export const BarChart = forwardRef<HTMLDivElement, BarChartProps>(function BarCh
             {data.map((_, i) => (
               <g
                 key={i}
-                className="transition-opacity duration-150"
-                style={{ opacity: active != null && active !== i ? 0.4 : 1 }}
+                style={{ opacity: active != null && active !== i ? 0.4 : 1, transition: active != null ? DIM_IN : DIM_OUT }}
               >
                 {slots && (stacked ? [0] : series.map((_, si) => si)).map((si) => <path key={si} d={slotPath(barX(i, si))} fill="#070707" />)}
                 {bars(i)}

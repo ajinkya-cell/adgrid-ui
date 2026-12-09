@@ -1,0 +1,407 @@
+/* The Home page's ruled bento. Adapted from the stageshow skill's
+   ruled-bento gold example: one rounded container, 1px rules between the
+   cells, no gaps. Everything nests under .home-bento. */
+.home-bento {
+  --pad: 24px;
+  --cell: #0c0c0f;
+  --rule: #1c1c21;
+  --panel: #131317;
+  --panel-edge: #24242a;
+  --ink: #f4f4f5;
+  --ink-2: #8d8d96;
+  --ink-3: #5b5b63;
+  --accent: #8b8df0;
+  container-type: inline-size;
+  -webkit-font-smoothing: antialiased;
+
+  & .hb-grid {
+    display: grid;
+    gap: 1px;
+    overflow: hidden;
+    border: 1px solid var(--rule);
+    border-radius: 18px;
+    background: var(--rule);
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 380px 240px 300px 352px;
+    grid-template-areas: "hero" "stat" "spring" "try";
+  }
+
+  /* The Home column: the hero across, a pair, then two bands */
+  @container (min-width: 560px) {
+    & .hb-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: 368px 290px 352px;
+      grid-template-areas: "hero hero" "stat spring" "try try";
+    }
+  }
+
+  @container (max-width: 559px) {
+    & .hb-grid { --pad: 20px; }
+  }
+
+  /* ---- The cell ---- */
+
+  & .hb-cell {
+    position: relative;
+    overflow: hidden;
+    background: var(--cell);
+  }
+
+  & .hb-cell--hero { grid-area: hero; }
+  & .hb-cell--stat { grid-area: stat; }
+  & .hb-cell--spring { grid-area: spring; }
+  & .hb-cell--try { grid-area: try; }
+
+  & .hb-copy {
+    position: relative;
+    z-index: 1;
+    max-width: 440px;
+    margin: 0;
+    padding: 22px var(--pad) 0;
+    font-size: 16px;
+    line-height: 23px;
+    letter-spacing: -0.011em;
+    color: var(--ink-2);
+    text-wrap: pretty;
+  }
+
+  & .hb-copy b {
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  /* ---- Pictures: pinned to the cell's bottom ---- */
+
+  & .hb-picture {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+  }
+
+
+  & .hb-stage .ss-stage {
+    overflow: hidden;
+    background: transparent;
+  }
+
+  /* ---- Install (hero): the one window ---- */
+
+  & .hb-term {
+    position: absolute;
+    top: 20px;
+    left: var(--pad);
+    width: calc(100% + 40px);
+    height: 320px;
+    --ss-term-bg: #141417;
+    --ss-term-path: var(--ink-3);
+    --ss-term-sigil: var(--accent);
+    --ss-term-dim: #66666e;
+    --ss-term-ok: #5fd49a;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.07),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.07),
+      0 24px 48px -16px rgba(0, 0, 0, 0.8);
+  }
+
+  & .hb-term__body {
+    gap: 5px;
+    padding: 8px 20px 20px;
+    font-size: 12.5px;
+    line-height: 19px;
+    color: #c9c9d0;
+  }
+
+  & .hb-out {
+    opacity: 0;
+    transform: translateY(4px);
+    transition: opacity 0.35s ease, transform 0.5s cubic-bezier(0.25, 0.8, 0.25, 1);
+    transition-delay: calc(var(--i, 0) * 0.4s + 0.1s);
+  }
+
+  & .hb-term[data-on] .hb-out {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* Files print while the bar fills, Done waits for it */
+  & .hb-file { transition-delay: calc(1.15s + var(--f) * 0.22s); }
+  & .hb-done { transition-delay: 2.05s; }
+  & .hb-term .hb-last.ss-term__prompt { transition-delay: 2.3s; }
+
+  & .hb-write {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    white-space: nowrap;
+  }
+
+  & .hb-meter {
+    position: relative;
+    width: 200px;
+    flex: 0 1 200px;
+    min-width: 30px;
+    height: 6px;
+    overflow: hidden;
+    border-radius: 3px;
+    background: #24242a;
+  }
+
+  & .hb-term[data-layout="compact"] .hb-meter { flex-basis: 110px; }
+
+  & .hb-meter .ss-meter__fill {
+    background: var(--accent);
+    transition-duration: 1s;
+  }
+
+  & .hb-count { flex: none; font-variant-numeric: tabular-nums; }
+
+  /* ---- Count (stat) ---- */
+
+  & .hb-stat {
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    height: 100%;
+    padding: 22px var(--pad) 26px;
+  }
+
+  & .hb-stat-lead {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 16px;
+    line-height: 23px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  & .hb-glyph { color: var(--accent); }
+
+  & .hb-stat-number {
+    display: block;
+    margin-top: auto;
+    font-size: 112px;
+    line-height: 1;
+    font-weight: 600;
+    letter-spacing: -0.05em;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  & .hb-stat-label {
+    max-width: 220px;
+    margin-top: 12px;
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--ink-2);
+    text-wrap: pretty;
+  }
+
+  /* ---- Springs (diagram) ---- */
+
+  & .hb-spring {
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(circle at center, #222227 1px, transparent 1.4px);
+    background-size: 12px 12px;
+    background-position: 4px 2px;
+  }
+
+  & .hb-spring::before {
+    /* The dot field fades toward the edges */
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(75% 85% at 50% 55%, transparent 40%, var(--cell) 100%);
+  }
+
+  & .hb-spring__plot {
+    position: absolute;
+    inset: 0;
+    overflow: visible;
+  }
+
+  & .hb-spring__target {
+    stroke: #34343b;
+    stroke-width: 1;
+    stroke-dasharray: 3 4;
+  }
+
+  & .hb-spring__curve {
+    fill: none;
+    stroke: #2a2a30;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  & .hb-spring__curve--lit {
+    stroke: var(--accent);
+    stroke-width: 2;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    transition: stroke-dashoffset 1.4s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  & .hb-spring[data-on] .hb-spring__curve--lit { stroke-dashoffset: 0; }
+
+  & .hb-spring__dot {
+    position: absolute;
+    width: 12px;
+    height: 12px;
+    margin: -6px 0 0 -6px;
+    border-radius: 6px;
+    background: var(--ink);
+    box-shadow: 0 0 0 4px rgba(139, 141, 240, 0.25);
+    opacity: 0;
+    transform: scale(0.4);
+    transition: opacity 0.2s ease 1.3s, transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) 1.3s;
+  }
+
+  & .hb-spring[data-on] .hb-spring__dot { opacity: 1; transform: none; }
+
+  & .hb-spring__tag {
+    position: absolute;
+    display: inline-flex;
+    align-items: center;
+    height: 22px;
+    padding: 0 8px;
+    border-radius: 6px;
+    background: var(--panel);
+    box-shadow: inset 0 0 0 1px var(--panel-edge);
+    font: 500 11px/1 var(--ss-mono);
+    color: #a8a8b0;
+    white-space: nowrap;
+  }
+
+  /* ---- Try (live components) ---- */
+
+  & .hb-picture--try {
+    top: 92px;
+    bottom: auto;
+    padding: 0 var(--pad);
+    box-sizing: border-box;
+  }
+
+  & .hb-try__bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  & .hb-try .t-tab {
+    font-size: 13px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  & .hb-try__hint {
+    font: 500 12px/1 var(--ss-mono, ui-monospace, monospace);
+    color: var(--ink-3);
+    white-space: nowrap;
+  }
+
+  & .hb-try__stage {
+    position: relative;
+    height: 184px;
+    overflow: hidden;
+    margin-top: 16px;
+    border-radius: 14px;
+    background:
+      radial-gradient(120% 90% at 50% 0%, rgba(255, 255, 255, 0.035), transparent 70%),
+      #09090c;
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.7), inset 0 0 0 1px rgba(255, 255, 255, 0.04);
+  }
+
+  & .hb-try__panel {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  & .hb-try__panel--left {
+    justify-content: flex-start;
+    padding: 0 24px;
+  }
+
+  /* Stream: thinking and the reply share one slot; the actions sit under it */
+  & .hb-stream {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 100%;
+    max-width: 460px;
+  }
+
+  /* Thinking and the reply stack in one grid cell, so the slot is as tall
+     as the reply and the actions always sit under it */
+  & .hb-stream__slot {
+    display: grid;
+    min-height: 48px;
+  }
+
+  & .hb-stream__layer {
+    grid-area: 1 / 1;
+    align-self: start;
+  }
+
+  & .hb-stream__text {
+    font-size: 15px;
+    line-height: 24px;
+    color: #d4d4d8;
+    text-wrap: pretty;
+  }
+
+  /* Ticker: the price is the subject, the control sits quietly under it */
+  & .hb-ticker {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+  }
+
+  & .hb-ticker__price {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+  }
+
+  & .hb-ticker__number {
+    font-size: 64px;
+    line-height: 1;
+    font-weight: 600;
+    letter-spacing: -0.04em;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+
+  & .hb-ticker__unit {
+    position: relative;
+    display: inline-block;
+    width: 150px;
+    height: 20px;
+  }
+
+  & .hb-ticker__unit-layer {
+    position: absolute;
+    left: 0;
+    top: 0;
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--ink-2);
+    white-space: nowrap;
+  }
+
+  @container (max-width: 559px) {
+    & .hb-try__hint { display: none; }
+    & .hb-try__panel--left { padding: 0 18px; }
+    & .hb-ticker__number { font-size: 52px; }
+    & .hb-ticker__unit { width: 128px; }
+    & .hb-ticker__unit-layer { font-size: 13px; }
+  }
+}

@@ -4,7 +4,7 @@ import { forwardRef, type HTMLAttributes, type ReactNode } from "react";
 import { cn } from "../lib/utils";
 import { tone } from "./scale";
 
-// The shell every chart sits in: a raised card with the prismatic edge, a header (title, a
+// The shell every chart sits in: a raised card with a quiet top-lit edge, a header (title, a
 // headline value and a delta chip), the plot cut into the card as a recessed tray, and a legend.
 // A visually hidden table carries the data for screen readers, the way Gauge carries a <meter>.
 
@@ -86,18 +86,12 @@ export const ChartCard = forwardRef<HTMLDivElement, ChartCardProps & { labelId?:
       className={cn(
         "relative flex min-w-0 flex-col overflow-hidden rounded-3xl border border-white/[0.08] p-5",
         "bg-[linear-gradient(180deg,#1b1b1d_0%,#151516_100%)]",
-        "shadow-[inset_0_1.5px_0_0_rgba(255,255,255,0.08),inset_0_-1px_0_0_rgba(0,0,0,0.5),0_14px_30px_-10px_rgba(0,0,0,0.5),0_1px_4px_-1px_rgba(0,0,0,0.35)]",
+        "shadow-[inset_0_1px_0_0_rgba(255,255,255,0.05),inset_0_-1px_0_0_rgba(0,0,0,0.5),0_14px_30px_-10px_rgba(0,0,0,0.5),0_1px_4px_-1px_rgba(0,0,0,0.35)]",
         size === "fluid" && "w-full",
         className
       )}
       style={size === "fluid" ? style : { width: WIDTH[size], maxWidth: "100%", ...style }}
     >
-      {/* Prismatic top edge. */}
-      <span
-        aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 h-[1.5px] bg-[linear-gradient(90deg,transparent_0%,rgba(255,255,255,0.18)_25%,rgba(255,255,255,0.32)_50%,rgba(255,255,255,0.18)_75%,transparent_100%)]"
-      />
-
       {(label || description || action || delta != null) && (
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
