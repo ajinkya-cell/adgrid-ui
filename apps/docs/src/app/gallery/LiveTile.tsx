@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, type ReactNode } from "react";
+import { startTransition, useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { motion, useInView } from "framer-motion";
 import { PreviewCard } from "@ui/primitives/PreviewCard";
@@ -86,11 +86,30 @@ function TileBody({ tile }: { tile: ResolvedTile }) {
  * A gallery card that renders its component live, so hovers, clicks and drags all reach it.
  * Scaled and canvas tiles unmount when far off screen to keep WebGL contexts bounded; the big
  * interactive ones stay mounted once seen, so a chat or a written page survives a scroll away.
+ *
+ * Mounting is the expensive part, so it starts well before a tile scrolls in (600px), runs in
+ * idle time as an interruptible transition so it never blocks a scroll frame, and only undoes
+ * itself once the tile is far away (1600px), so scrolling back and forth doesn't remount.
  */
 export function LiveTile({ tile, index, children }: { tile: ResolvedTile; index: number; children?: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   const keepAlive = tile.fit === "native" || tile.fit === "scroll";
-  const near = useInView(ref, { margin: "200px 0px", once: keepAlive });
+  const near = useInView(ref, { margin: "600px 0px" });
+  const inRange = useInView(ref, { margin: "1600px 0px" });
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => {
+    if (near && !mounted) {
+      const mount = () => startTransition(() => setMounted(true));
+      if (typeof window.requestIdleCallback === "function") {
+        const id = window.requestIdleCallback(mount, { timeout: 400 });
+        return () => window.cancelIdleCallback(id);
+      }
+      const id = window.setTimeout(mount, 16);
+      return () => window.clearTimeout(id);
+    }
+    if (!inRange && mounted && !keepAlive) setMounted(false);
+    return undefined;
+  }, [near, inRange, mounted, keepAlive]);
   const shown = useInView(ref, { once: true, margin: "0px 0px -60px 0px" });
   const rows = tile.size === "full" ? tile.rows ?? 2 : undefined;
 
@@ -104,8 +123,8 @@ export function LiveTile({ tile, index, children }: { tile: ResolvedTile; index:
       style={rows ? { gridRow: `span ${rows} / span ${rows}` } : undefined}
     >
       <PreviewCard title={tile.entry.name} padded={false} lift={false} showArrow={false} className="font-poppins">
-        {near && (children ?? <TileBody tile={tile} />)}
-        {near && tile.hint && <Hint hint={tile.hint} />}
+        {mounted && (children ?? <TileBody tile={tile} />)}
+        {mounted && tile.hint && <Hint hint={tile.hint} />}
       </PreviewCard>
       {tile.note && <MarginNote note={tile.note} href={`/present/${tile.entry.category}/${tile.entry.slug}`} />}
       {/* Only the title row links out, so the well stays fully interactive. */}

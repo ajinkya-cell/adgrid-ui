@@ -65,7 +65,13 @@ function useActiveSection(ids: string[]) {
   const [active, setActive] = useState(ids[0] ?? "");
   const key = ids.join(",");
   useEffect(() => {
-    const onScroll = () => {
+    // Capture catches whichever container the portfolio scrolls in (the window, or a preview
+    // frame), but only scrolls that actually move the sections count, and the layout read runs
+    // at most once a frame. Reading every section on every page scroll made hosts like the
+    // gallery force layout on each scroll frame.
+    let raf = 0;
+    const measure = () => {
+      raf = 0;
       let current = ids[0] ?? "";
       for (const id of ids) {
         const el = document.getElementById(id);
@@ -73,9 +79,33 @@ function useActiveSection(ids: string[]) {
       }
       setActive(current);
     };
-    onScroll();
+    // The element whose scrolling moves the sections: the nearest scrollable ancestor, or the
+    // document when the portfolio is the page.
+    const scroller = (): EventTarget => {
+      let el = ids[0] ? document.getElementById(ids[0])?.parentElement : null;
+      while (el && el !== document.body) {
+        const oy = getComputedStyle(el).overflowY;
+        if ((oy === "auto" || oy === "scroll") && el.scrollHeight > el.clientHeight) return el;
+        el = el.parentElement;
+      }
+      return document;
+    };
+    // Found once, then corrected cheaply if a scroll comes from an element holding the sections.
+    let cached: EventTarget | null = null;
+    const onScroll = (e: Event) => {
+      cached ??= scroller();
+      const t = e.target;
+      if (t !== cached && t instanceof Element && ids[0] && t.contains(document.getElementById(ids[0]))) cached = t;
+      if (raf || t !== cached) return;
+      raf = requestAnimationFrame(measure);
+    };
+    measure();
+    cached = scroller(); // layout is already fresh from measure(), so this is cheap here
     window.addEventListener("scroll", onScroll, { passive: true, capture: true });
-    return () => window.removeEventListener("scroll", onScroll, { capture: true });
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("scroll", onScroll, { capture: true });
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
   return active;
