@@ -440,3 +440,6 @@ export type {
   PortfolioEducation,
   PortfolioPost,
 } from "./templates/developer-portfolio";
+
+// Clean: light soft-studio material (glossy black keys on white trays)
+export * from "./clean";

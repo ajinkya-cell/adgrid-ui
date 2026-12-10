@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { resolveCanvas } from "@/lib/presentation/canvas";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import type { PresentationPayload } from "./types";
 import { usePresentationStore } from "@/lib/presentation/store";
@@ -74,7 +75,7 @@ export function PresentationLayout({ payload }: { payload: PresentationPayload }
           }
         `}} />
         <AnimatePresence mode="wait">
-          <PresentationBackground mode={settings.backgroundMode} canvasColor={settings.canvasColor ?? "#111111"} />
+          <PresentationBackground mode={settings.backgroundMode} canvasColor={resolveCanvas(entry.slug, settings.canvasColor, settings.canvasMode).color} />
         </AnimatePresence>
         
         {/* Edge-docked Sidebar Trigger Button */}

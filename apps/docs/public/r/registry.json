@@ -314,6 +314,54 @@
       ]
     },
     {
+      "name": "clean-button",
+      "type": "registry:ui",
+      "title": "Clean Button",
+      "description": "A button in the Clean material: a glossy black key on a white tray, built from three layers (a near-black gradient body, a soft rim light along the top with a faint shade along the bottom, and a stack of doubling drop shadows that add up to one long soft shadow). Hover lifts it a pixel and lengthens the shadow; press settles it and tightens the shadow. A flat soft variant sits quietly beside it, and square keys make a pager.",
+      "files": [
+        {
+          "path": "components/ui/clean-button/CleanButton.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "components/ui/clean-button/material.ts",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "clean-switcher",
+      "type": "registry:ui",
+      "title": "Clean Switcher",
+      "description": "A segmented switcher in the Clean material: a white tray floating on the page and one glossy black key that slides to the chosen option with a little overshoot and a squash as it sets off. It is the only thing on the tray that casts a shadow. A radiogroup underneath, with arrow, Home and End keys.",
+      "files": [
+        {
+          "path": "components/ui/clean-switcher/CleanSwitcher.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "components/ui/clean-switcher/material.ts",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "clean-checkbox",
+      "type": "registry:ui",
+      "title": "Clean Checkbox",
+      "description": "A checkbox in the Clean material. Unchecked it is a flat pale key with a faint grey check already sketched in; checked it springs up into the glossy black key, the white check draws itself and the layered shadow lifts it off the tray. A real checkbox input underneath.",
+      "files": [
+        {
+          "path": "components/ui/clean-checkbox/CleanCheckbox.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "components/ui/clean-checkbox/material.ts",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "hold-button",
       "type": "registry:ui",
       "title": "Hold Button",

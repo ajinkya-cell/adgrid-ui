@@ -7,6 +7,8 @@ export type DisplayStrategy = "center" | "fullscreen" | "cover" | "fit" | "auto"
 export interface PresentationSettings {
   backgroundMode: BackgroundMode;
   canvasColor: string;
+  /** "auto": components with their own canvas (lib/presentation/canvas.ts) use it. "custom": canvasColor everywhere. */
+  canvasMode?: "auto" | "custom";
   showSafeArea: boolean;
   showRulers: boolean;
   showGuides: boolean;
@@ -68,6 +70,7 @@ export interface PresentationState {
 const defaultSettings: PresentationSettings = {
   backgroundMode: "solid",
   canvasColor: "#111111",
+  canvasMode: "auto",
   showSafeArea: false,
   showRulers: false,
   showGuides: false,

@@ -39,6 +39,11 @@ export const PRESENTATION_GROUPS: { id: string; label: string; slugs: string[] }
     slugs: ["preview-card", "simple-card", "cards", "sticker-card", "developer-id-card", "now-playing-card", "turntable-card", "split-flap-board", "ticket-printer", "breathing-scale-card", "expand-on-hover", "gravity-card-stack", "stacked-cards", "stacked-card-fan", "polaroid-develop", "polaroid-stack", "activity-card", "folder-reveal", "book"],
   },
   {
+    id: "clean",
+    label: "Clean",
+    slugs: ["clean-button", "clean-switcher", "clean-checkbox"],
+  },
+  {
     id: "paper",
     label: "Paper Aesthetics",
     slugs: ["paper-board", "paper", "washi-tape", "highlighter", "sticker", "pencil-rule", "torn-edge", "ink-wash-progress", "handy-scroll", "shelf-books", "sketch-map"],

@@ -14,6 +14,7 @@ import { Button } from "@ui/primitives/Button";
 import { Switch } from "@ui/animated/Switch";
 import { usePresentationStore, type BackgroundMode } from "@/lib/presentation/store";
 import { usePresentationSettings } from "./hooks/usePresentationSettings";
+import { useCanvasColor } from "@/lib/presentation/canvas";
 
 /* §2 canonical values */
 const SURFACE_RAISED = "linear-gradient(180deg, #1b1b1d 0%, #151516 100%)";
@@ -91,6 +92,39 @@ const colourGroups = [
     ],
   },
   {
+    group: "Light neutrals",
+    colors: [
+      { color: "#fafafa", label: "Paper white" },
+      { color: "#f2f2f2", label: "Fog" },
+      { color: "#ebebeb", label: "Studio" },
+      { color: "#dedede", label: "Cloud" },
+      { color: "#cfcfcf", label: "Silver" },
+      { color: "#b9b9b9", label: "Pewter" },
+    ],
+  },
+  {
+    group: "Warm lights",
+    colors: [
+      { color: "#f8f4ec", label: "Linen" },
+      { color: "#efe6d6", label: "Parchment" },
+      { color: "#e8dcc6", label: "Oat" },
+      { color: "#f1e4dc", label: "Shell" },
+      { color: "#ecdcd8", label: "Blush" },
+      { color: "#e5d8c0", label: "Sandstone" },
+    ],
+  },
+  {
+    group: "Cool lights",
+    colors: [
+      { color: "#f1f4f8", label: "Frost" },
+      { color: "#e5ebf2", label: "Mist" },
+      { color: "#dce5ef", label: "Sky" },
+      { color: "#e7e5f2", label: "Lilac" },
+      { color: "#e2ede6", label: "Mint" },
+      { color: "#dce6e0", label: "Sage" },
+    ],
+  },
+  {
     group: "Cherry",
     colors: [
       { color: "#120808", label: "Blood" },
@@ -160,7 +194,12 @@ export function PresentationSettings() {
   const { settings, updateSettings, resetPresentation } = usePresentationSettings();
   const reduced = useReducedMotion();
 
-  const currentColour = allColours.find((c) => c.color === settings.canvasColor);
+  // "Match component": components made for a light surface bring their own canvas
+  // (lib/presentation/canvas.ts). Picking a swatch switches to your colour everywhere.
+  const matching = settings.canvasMode !== "custom";
+  const canvas = useCanvasColor();
+  const currentColour = allColours.find((c) => c.color === canvas.color);
+  const colourName = currentColour ? currentColour.label : canvas.color;
 
   const toggles: Array<{ key: keyof typeof settings; label: string; description: string }> = [
     { key: "showSafeArea", label: "Safe area", description: "Margins to keep content inside" },
@@ -268,16 +307,40 @@ export function PresentationSettings() {
               <div id="ps-colour">
                 <SectionHeader
                   title="Canvas colour"
-                  meta={currentColour ? `${currentColour.label} · ${currentColour.color}` : settings.canvasColor}
+                  meta={`${colourName} · ${canvas.color}`}
                 />
               </div>
               <div role="radiogroup" aria-labelledby="ps-colour" className="space-y-3.5">
+                {/* Follow the component's own canvas, falling back to your last colour. */}
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={matching}
+                  data-state={matching ? "checked" : "unchecked"}
+                  onClick={() => updateSettings({ canvasMode: "auto" })}
+                  className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors duration-150 ${FOCUS_RING}`}
+                  style={{
+                    background: matching ? SURFACE_RAISED : SURFACE_WELL,
+                    boxShadow: matching ? SHADOW_RAISED : SHADOW_WELL,
+                  }}
+                >
+                  <span aria-hidden className="flex h-6 w-6 shrink-0 overflow-hidden rounded-full border border-white/10">
+                    <span className="h-full w-1/2" style={{ background: "#111111" }} />
+                    <span className="h-full w-1/2" style={{ background: "#ebebeb" }} />
+                  </span>
+                  <span className="min-w-0">
+                    <span className={`block text-sm font-medium tracking-tight ${matching ? "text-neutral-100" : "text-neutral-400"}`}>Match component</span>
+                    <span className="block text-xs text-neutral-500">
+                      {canvas.fromComponent ? "This component brings its own canvas" : "Light components get a light canvas"}
+                    </span>
+                  </span>
+                </button>
                 {colourGroups.map(({ group, colors }) => (
                   <div key={group}>
                     <div className="mb-2 text-xs text-neutral-500">{group}</div>
                     <div className="flex flex-wrap gap-2.5">
                       {colors.map(({ color, label }) => {
-                        const selected = settings.canvasColor === color;
+                        const selected = !matching && settings.canvasColor === color;
                         return (
                           <button
                             key={color}
@@ -287,7 +350,7 @@ export function PresentationSettings() {
                             aria-label={label}
                             title={label}
                             data-state={selected ? "checked" : "unchecked"}
-                            onClick={() => updateSettings({ canvasColor: color })}
+                            onClick={() => updateSettings({ canvasColor: color, canvasMode: "custom" })}
                             className={`flex h-8 w-8 items-center justify-center rounded-full transition-[box-shadow] duration-150 ${FOCUS_RING}`}
                             style={{
                               background: SURFACE_WELL,

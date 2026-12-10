@@ -28,7 +28,9 @@ import { Pagination } from "@ui/primitives/Pagination";
 import { BentoGrid, BentoGridItem } from "@ui/animated/BentoGrid";
 import { Gauge } from "@ui/primitives/Gauge";
 import type { RegistryEntry } from "@/registry";
+import { CleanButtonDemo, CleanSwitcherDemo, CleanCheckboxDemo } from "./CleanDemos";
 import { usePresentationStore } from "@/lib/presentation/store";
+import { useCanvasColor } from "@/lib/presentation/canvas";
 import {
   IconGitBranch,
   IconBrandGithub,
@@ -1515,7 +1517,7 @@ const dummyMarqueeItems = [
 ];
 
 function MarqueeDemo({ liveProps = {} }: { liveProps?: Record<string, unknown> }) {
-  const canvasColor = usePresentationStore((state) => state.settings.canvasColor ?? "#111111");
+  const canvasColor = useCanvasColor().color;
 
   const marqueeProps = {
     items: dummyMarqueeItems,
@@ -1876,6 +1878,12 @@ export function PresentationRenderer({
       return <PaperBoardDemo />;
     case "paper":
       return <PaperDemo {...liveProps} />;
+    case "clean-button":
+      return <CleanButtonDemo {...liveProps} />;
+    case "clean-switcher":
+      return <CleanSwitcherDemo {...liveProps} />;
+    case "clean-checkbox":
+      return <CleanCheckboxDemo {...liveProps} />;
     case "washi-tape":
       return <WashiTapeDemo {...liveProps} />;
     case "highlighter":
