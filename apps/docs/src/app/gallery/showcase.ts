@@ -20,6 +20,14 @@ export interface ShowcaseHint {
   /** Anchor point the arrow points at, as % of the well. */
   at: { x: number; y: number };
   bend?: number;
+  /** Arrow scale (default 0.75). */
+  size?: number;
+  /** Put the note above the arrow's tail rather than under it (default: above for top placements). */
+  labelAbove?: boolean;
+  /** `false` drops the arrow and leaves just the note at `at`. */
+  arrow?: boolean;
+  /** Extra px between the arrow's tail and the note (negative pulls the note in). */
+  labelGap?: number;
 }
 
 export interface ShowcaseTile {
@@ -28,6 +36,8 @@ export interface ShowcaseTile {
   rows?: number;
   fit?: ShowcaseFit;
   hint?: ShowcaseHint;
+  /** px kept clear under a scaled demo, so its hint sits below the component instead of over it. */
+  hintRoom?: number;
   /** A handwritten note in the page margin to the right of the card, behind a rough bracket. */
   note?: string;
   /** Props passed through to the presentation demo. */
@@ -42,19 +52,20 @@ export const GALLERY_NEW: ShowcaseTile[] = [
   {
     slug: "turntable-card",
     size: "lg",
-    hint: { label: "hover the deck", placement: "bottom-right", at: { x: 58, y: 72 }, bend: -0.4 },
+    hintRoom: 84,
+    hint: { label: "hover the deck", placement: "bottom-right", at: { x: 58, y: 84 }, bend: -0.4, size: 0.6 },
   },
   {
     slug: "ticket-printer",
     size: "tall",
-    hint: { label: "hover", placement: "bottom-right", at: { x: 70, y: 58 }, bend: -0.4 },
+    hint: { label: "hover", placement: "bottom-right", at: { x: 72, y: 66 }, bend: -0.4, size: 0.5 },
   },
 
   {
     slug: "split-flap-board",
     size: "full",
     rows: 2,
-    hint: { label: "hover for older commits", placement: "bottom-right", at: { x: 64, y: 66 }, bend: -0.4 },
+    hint: { label: "hover for older commits", placement: "bottom-right", at: { x: 64, y: 72 }, bend: -0.4, labelGap: -2 },
   },
 
   // The ID card takes two columns; two of the backgrounds stack beside it.
@@ -63,7 +74,7 @@ export const GALLERY_NEW: ShowcaseTile[] = [
     size: "lg",
     fit: "native",
     props: { maxWidth: 600 },
-    hint: { label: "tilt it, click to flip", placement: "bottom-right", at: { x: 70, y: 74 }, bend: -0.4 },
+    hint: { label: "tilt it, click to flip", placement: "bottom-right", at: { x: 70, y: 88 }, arrow: false },
   },
   { slug: "topographic-map", size: "sm", fit: "fill" },
   { slug: "hand-drawn-hatching", size: "sm", fit: "fill" },

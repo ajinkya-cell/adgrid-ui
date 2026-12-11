@@ -21,26 +21,124 @@ const SIZE_SPANS: Record<ShowcaseSize, string> = {
 
 const HINT_INK = "#a3a3a3"; // void-lint-ignore: pencil grey for the hand-drawn hints
 
+const HINT_FONT_SIZE = 22;
+const HINT_DELAY = 500; // ms before the arrow starts drawing
+const HINT_DRAW = 800; // ms the arrow takes to draw
+
+/**
+ * Where RoughArrow puts the arrow's tail, relative to the top-left of a 4×4 target, for the
+ * placements the gallery uses. Mirrors RoughArrow's own geometry (length 65·size, gap 8·size).
+ */
+function tailOf(placement: ShowcaseHint["placement"], size: number) {
+  const T = 4;
+  const D = 65 * size;
+  const gap = 8 * size;
+  switch (placement) {
+    case "top-right":
+      return { x: T + D * 0.75, y: -gap - D };
+    case "top-left":
+      return { x: -D * 0.75, y: -gap - D };
+    case "bottom-left":
+      return { x: -D * 0.75, y: T + gap + D };
+    case "left":
+      return { x: -gap - D, y: T / 2 - D * 0.3 };
+    case "right":
+      return { x: T + gap + D, y: T / 2 - D * 0.3 };
+    default:
+      return { x: T + D * 0.75, y: T + gap + D };
+  }
+}
+
+/** Ink box of a letter in the hint font: its centre (from the pen start) and its top and bottom (from the line box top). */
+function measureGlyph(el: HTMLElement, char: string) {
+  const ctx = document.createElement("canvas").getContext("2d");
+  if (!ctx) return null;
+  const style = getComputedStyle(el);
+  ctx.font = `${style.fontWeight} ${HINT_FONT_SIZE}px ${style.fontFamily}`;
+  const m = ctx.measureText(char);
+  // leading-none: the line box is one font-size tall, the font's ascent+descent centred in it.
+  const baseline = (HINT_FONT_SIZE - (m.fontBoundingBoxAscent + m.fontBoundingBoxDescent)) / 2 + m.fontBoundingBoxAscent;
+  return {
+    centre: (m.actualBoundingBoxRight - m.actualBoundingBoxLeft) / 2,
+    top: baseline - m.actualBoundingBoxAscent,
+    bottom: baseline + m.actualBoundingBoxDescent,
+  };
+}
+
+/**
+ * The handwritten note. The middle of its first letter's ink sits on (x, y): its top edge for a
+ * note under the point, its bottom edge for one `above` it, so the arrow's tail meets the letter.
+ */
+function HintLabel({ label, x, y, above, delay }: { label: string; x: number; y: number; above: boolean; delay: number }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [glyph, setGlyph] = useState<{ centre: number; top: number; bottom: number } | null>(null);
+  useEffect(() => {
+    const measure = () => ref.current && setGlyph(measureGlyph(ref.current, label.charAt(0)));
+    measure();
+    document.fonts?.ready.then(measure).catch(() => {});
+  }, [label]);
+  return (
+    <span
+      ref={ref}
+      className="absolute whitespace-nowrap font-caveat leading-none"
+      style={{
+        left: x - (glyph?.centre ?? 5),
+        top: y - (above ? glyph?.bottom ?? 18 : glyph?.top ?? 3),
+        color: HINT_INK,
+        fontSize: HINT_FONT_SIZE,
+        visibility: glyph ? undefined : "hidden",
+      }}
+    >
+      <motion.span
+        className="block"
+        initial={{ opacity: 0, y: 4 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.35, delay: delay / 1000, ease: [0.16, 1, 0.3, 1] }}
+      >
+        {label}
+      </motion.span>
+    </span>
+  );
+}
+
 /** A small hand-drawn arrow pointing at a spot in the well, with a note at its tail. */
 function Hint({ hint }: { hint: ShowcaseHint }) {
+  const size = hint.size ?? 0.75;
+  const position = { left: `${hint.at.x}%`, top: `${hint.at.y}%` };
+
+  // Text only: the note sits on the anchor point itself.
+  if (hint.arrow === false) {
+    return (
+      <div className="pointer-events-none absolute z-20" style={position}>
+        <HintLabel label={hint.label} x={0} y={0} above={false} delay={HINT_DELAY} />
+      </div>
+    );
+  }
+
+  const tail = tailOf(hint.placement, size);
+  const above = hint.labelAbove ?? hint.placement.startsWith("top");
+  const gap = 3 + (hint.labelGap ?? 0);
   return (
-    <div
-      className="pointer-events-none absolute z-20"
-      style={{ left: `${hint.at.x}%`, top: `${hint.at.y}%` }}
-    >
+    <div className="pointer-events-none absolute z-20" style={position}>
       <RoughArrow
         placement={hint.placement}
-        size={0.75}
+        size={size}
         bend={hint.bend ?? 0.4}
         color={HINT_INK}
         strokeWidth={1.6}
-        label={hint.label}
-        labelFont="caveat"
-        labelFontSize={22}
-        animationDelay={500}
+        animationDelay={HINT_DELAY}
+        animationDuration={HINT_DRAW}
+        className="!block size-1"
       >
         <span className="block size-1" />
       </RoughArrow>
+      <HintLabel
+        label={hint.label}
+        x={tail.x}
+        y={above ? tail.y - gap : tail.y + gap}
+        above={above}
+        delay={HINT_DELAY + HINT_DRAW * 0.7}
+      />
     </div>
   );
 }
@@ -78,7 +176,14 @@ function TileBody({ tile }: { tile: ResolvedTile }) {
     case "native":
       return <div className="flex h-full w-full items-center justify-center overflow-hidden">{demo}</div>;
     default:
-      return <FitToFrame>{demo}</FitToFrame>;
+      // `hintRoom` keeps a strip clear under the demo for its annotation.
+      return tile.hintRoom ? (
+        <div className="absolute inset-0" style={{ paddingBottom: tile.hintRoom }}>
+          <FitToFrame>{demo}</FitToFrame>
+        </div>
+      ) : (
+        <FitToFrame>{demo}</FitToFrame>
+      );
   }
 }
 
