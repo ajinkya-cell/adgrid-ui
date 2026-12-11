@@ -57,9 +57,18 @@ export const GALLERY_NEW: ShowcaseTile[] = [
     hint: { label: "hover for older commits", placement: "bottom-right", at: { x: 64, y: 66 }, bend: -0.4 },
   },
 
-  { slug: "ascii-field", size: "sm", fit: "fill" },
+  // The ID card takes two columns; two of the backgrounds stack beside it.
+  {
+    slug: "portfolio-id-card",
+    size: "lg",
+    fit: "native",
+    props: { maxWidth: 600 },
+    hint: { label: "tilt it, click to flip", placement: "bottom-right", at: { x: 70, y: 74 }, bend: -0.4 },
+  },
   { slug: "topographic-map", size: "sm", fit: "fill" },
   { slug: "hand-drawn-hatching", size: "sm", fit: "fill" },
+  // A single-row band, so the block above closes whole rows.
+  { slug: "ascii-field", size: "full", rows: 1, fit: "fill" },
 
   { slug: "developer-portfolio", size: "full", rows: 3, fit: "scroll", note: "a full template, scroll it" },
 ];

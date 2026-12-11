@@ -2081,6 +2081,21 @@
       ]
     },
     {
+      "name": "portfolio-id-card",
+      "type": "registry:ui",
+      "title": "Portfolio ID Card",
+      "description": "A two-sided laminated ID card. The front has a script name, typewriter details, a taped photo over a starburst, a holographic seal and a pen signature; the back is covered in vinyl and die-cut stickers over a Spotify code. It tilts toward the pointer in 3D, springs back on leave, and a glare tracks the pointer across the laminate. Click to flip. The lanyard slot is a real hole.",
+      "dependencies": [
+        "framer-motion"
+      ],
+      "files": [
+        {
+          "path": "components/ui/PortfolioIdCard.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "breathing-scale-card",
       "type": "registry:ui",
       "title": "Breathing Scale Card",

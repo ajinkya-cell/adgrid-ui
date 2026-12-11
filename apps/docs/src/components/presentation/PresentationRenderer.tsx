@@ -182,6 +182,7 @@ const ForgeUILanding = dynamic(() => import("@ui/animated/ForgeUILanding").then(
 const RaysLanding = dynamic(() => import("@ui/animated/RaysLanding").then((m) => m.RaysLanding));
 const DeveloperPortfolio = dynamic(() => import("@ui/templates/developer-portfolio").then((m) => m.DeveloperPortfolio));
 const PolaroidDevelop = dynamic(() => import("@ui/animated/PolaroidDevelop").then((m) => m.PolaroidDevelop));
+const PortfolioIdCard = dynamic(() => import("@ui/animated/PortfolioIdCard").then((m) => m.PortfolioIdCard));
 const BreathingScaleCard = dynamic(() => import("@ui/animated/BreathingScaleCard").then((m) => m.BreathingScaleCard));
 const GithubHeatmap = dynamic(() => import("@ui/animated/GithubHeatmap").then((m) => m.GithubHeatmap));
 const DeveloperIdCard = dynamic(() => import("@ui/animated/DeveloperIdCard").then((m) => m.DeveloperIdCard));
@@ -1969,6 +1970,13 @@ export function PresentationRenderer({
     case "polaroid-develop":
       // Keyed so switching "redevelop" or the font starts the roll over from blank.
       return <PolaroidDevelop key={`${liveProps.redevelop}-${liveProps.font}`} {...liveProps} />;
+    case "portfolio-id-card":
+      // Keyed on defaultFlipped so the tweaker toggle actually turns the card over.
+      return (
+        <div className="flex w-full items-center justify-center p-4 md:p-8">
+          <PortfolioIdCard key={String(liveProps.defaultFlipped)} {...(liveProps as any)} />
+        </div>
+      );
     case "breathing-scale-card": {
       return (
         <div className="flex items-center justify-center w-full min-h-[450px] p-8">

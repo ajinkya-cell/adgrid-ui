@@ -222,6 +222,10 @@ export type {
   SocialPlatform,
 } from "./animated/DeveloperIdCard";
 
+// Portfolio ID Card (two-sided, tilt + laminate glare)
+export { PortfolioIdCard } from "./animated/PortfolioIdCard";
+export type { PortfolioIdCardProps } from "./animated/PortfolioIdCard";
+
 // Sidebar Navigation
 export { Sidebar } from "./animated/Sidebar";
 export type { SidebarProps } from "./animated/Sidebar";
