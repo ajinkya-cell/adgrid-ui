@@ -78,6 +78,8 @@ export { SplitFlapBoard, SplitFlapBoardDemo, SplitFlapBoardLive, FlapBoard } fro
 export type { SplitFlapBoardProps, SplitFlapBoardLiveProps, FlapBoardProps, CommitFeed, Commit as SplitFlapCommit } from "./animated/split-flap-board";
 export { TicketPrinter, TicketPrinterDemo, TicketPrinterLive, Ticket, sampleDeploys, useSimulatedDeploys } from "./animated/ticket-printer";
 export type { TicketPrinterProps, TicketPrinterLiveProps, TicketPrinterDemoProps, TicketProps, DeployFeed, Deploy, DeployStatus, DeploySource } from "./animated/ticket-printer";
+export { RotatingHeadline, RotatingWord, DECORATIONS as ROTATING_WORD_DECORATIONS } from "./animated/rotating-headline";
+export type { RotatingHeadlineProps, RotatingWordProps, RotatingWordItem, HeadlinePart, Decoration as RotatingWordDecoration, DecorationProps as RotatingWordDecorationProps } from "./animated/rotating-headline";
 export { WheelPicker } from "./animated/WheelPicker";
 export type { WheelPickerProps, WheelPickerRef } from "./animated/WheelPicker";
 export { ExpandOnHover } from "./animated/expand-on-hover";

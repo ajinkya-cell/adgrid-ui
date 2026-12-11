@@ -12,8 +12,27 @@ import { RoughBracket } from "@ui/animated/roughly/RoughBracket";
 import { registry } from "@/registry";
 import { LinkedinOriginal } from "devicons-react";
 import { HomeBento } from "@/components/site/HomeBento";
+import { RotatingHeadline, type HeadlinePart } from "@ui/animated/rotating-headline";
+import { HatchedText } from "@ui/animated/HatchedText";
 
 const ROUGH_COLOR = "#7577e6";
+
+// The two slots take turns; each word arrives in the dress of its own trade.
+const TAGLINE: HeadlinePart[] = [
+  "Made for people who ",
+  [
+    { text: "design", decoration: "selection" },
+    { text: "measure", decoration: "redline" },
+    { text: "animate", decoration: "keyframes" },
+  ],
+  " in pixels and think in ",
+  [
+    { text: "code", decoration: "diff" },
+    { text: "components", decoration: "inspect" },
+    { text: "layers", decoration: "halftone" },
+  ],
+  ".",
+];
 
 const containerVariants: Variants = {
   hidden: { opacity: 0 },
@@ -398,6 +417,25 @@ export default function HomePage() {
               </li>
             ))}
           </ul>
+        </motion.section>
+
+        {/* ── Sign-off: a hatched wordmark over the tagline, whose words swap in turn ── */}
+        <motion.section variants={itemVariants} className="space-y-3 pt-4 pb-6">
+          {/* Decorative: the page already has its Void UI heading at the top. */}
+          <HatchedText
+            text="Void UI"
+            pitch={3}
+            lineWidth={1}
+            intensity={0.85}
+            role="presentation"
+            aria-hidden
+            className="w-[150px] sm:w-[180px]"
+          />
+          <RotatingHeadline
+            parts={TAGLINE}
+            interval={2200}
+            className="pb-2 text-sm font-normal leading-relaxed tracking-normal text-neutral-300"
+          />
         </motion.section>
 
         {/* ── Minimal Footer ────────────────────────────────────── */}
