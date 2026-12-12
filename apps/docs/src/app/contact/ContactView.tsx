@@ -2,10 +2,14 @@
 
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { Calendar, Check, Copy, Github, Linkedin, MessageSquare, Send } from "lucide-react";
+import { ArrowUpRight, Calendar, Check, Copy, Github, Linkedin, MessageSquare, Send } from "lucide-react";
 import { Button, SegmentedControl, TextField } from "@adgrid-ui/ui";
 import { CalBooker } from "./CalBooker";
 import { CONTACT, type ContactTopic } from "./contact.config";
+import { BackToVoid, InspirationMarquee, PixelPortrait, Reel, WorkCard } from "./ContactPieces";
+import { useBlast } from "@/components/site/blast/BlastProvider";
+import { registry } from "@/registry";
+import "./contact.css";
 
 // Flat surfaces only: a hairline edge and a slightly lit top border, no drop shadow, no bevel.
 const CARD = "rounded-2xl border border-white/[0.06] border-t-white/[0.09] bg-[#0c0c0d]";
@@ -18,61 +22,141 @@ export function ContactView() {
   const [topic, setTopic] = useState<ContactTopic>("project");
   const [mode, setMode] = useState<Mode>("call");
   const reduceMotion = useReducedMotion() ?? false;
+  const { settled, arrival } = useBlast();
+  const [shown, setShown] = useState(false);
+  const [rested, setRested] = useState(false);
+  const now = useNow();
 
   // `/contact?tab=message` opens straight on the form.
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get("tab") === "message") setMode("message");
   }, []);
 
+  // Sections rise in (transitions.dev 18) once the blast has burned away, or right away
+  // on a direct visit. After the stagger, drop the transforms so nothing stays layered.
+  useEffect(() => {
+    if (!settled) {
+      setShown(false);
+      setRested(false);
+      return;
+    }
+    const raf = requestAnimationFrame(() => setShown(true));
+    const t = setTimeout(() => setRested(true), 1200);
+    return () => {
+      cancelAnimationFrame(raf);
+      clearTimeout(t);
+    };
+  }, [settled, arrival]);
+
+  const time = now
+    ? new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: CONTACT.timezone }).format(now)
+    : "00:00";
+  const available = now ? isWorkingHours(now) : false;
+
   // void-lint-ignore: #09090b is the docs site page background, shared with /issues
   return (
-    <main className="flex min-h-screen justify-center bg-[#09090b] px-4 pb-24 pt-28 font-inter text-neutral-300 sm:px-6 sm:pt-32">
-      <div className="w-full max-w-5xl">
-        <header className="grid gap-10 md:grid-cols-[1.15fr_1fr_1fr] md:gap-8">
-          <Identity />
-
-          <section className="flex flex-col gap-3">
-            <p className={LABEL}>What brings you here?</p>
-            <SegmentedControl
-              aria-label="What brings you here?"
-              options={CONTACT.topics.map((t) => ({ value: t.value, label: t.label }))}
-              value={topic}
-              onValueChange={(v) => setTopic(v as ContactTopic)}
-              className="max-w-full"
-            />
-          </section>
-
-          <section className="flex flex-col gap-3">
-            <p className={LABEL}>Or reach me directly</p>
-            <EmailCard />
-            <div className="flex gap-2">
-              <SocialLink href={CONTACT.socials.github} label="GitHub">
-                <Github />
-              </SocialLink>
-              <SocialLink href={CONTACT.socials.linkedin} label="LinkedIn">
-                <Linkedin />
-              </SocialLink>
-              <SocialLink href={CONTACT.socials.x} label="X">
-                <XGlyph />
-              </SocialLink>
-            </div>
-          </section>
-        </header>
-
-        <div className="mt-16 flex justify-center sm:mt-20">
-          <SegmentedControl
-            aria-label="How do you want to get in touch?"
-            size="lg"
-            options={[
-              { value: "call", label: "Book a call", icon: <Calendar /> },
-              { value: "message", label: "Send a message", icon: <MessageSquare /> },
-            ]}
-            value={mode}
-            onValueChange={(v) => setMode(v as Mode)}
-          />
+    <main className="contact-page flex min-h-screen justify-center overflow-x-hidden bg-[#09090b] px-4 pb-24 pt-24 font-inter text-neutral-300 sm:px-6 sm:pt-28">
+      <div className={`t-stagger w-full max-w-5xl ${shown ? "is-shown" : ""} ${rested ? "is-settled" : ""}`}>
+        <div className="t-stagger-line t-stagger-line--1">
+          <InspirationMarquee />
         </div>
 
-        <div className="mt-6">
+        {/* ── The guy behind this ─────────────────────────────── */}
+        <header className="mt-14 grid gap-10 md:grid-cols-[1.4fr_1fr] md:items-end">
+          <div className="t-stagger-line t-stagger-line--2 flex flex-col gap-6 sm:flex-row sm:items-end">
+            <PixelPortrait start={shown} />
+            <div className="min-w-0 space-y-2">
+              <p className="font-geist-pixel text-[11px] uppercase tracking-[0.14em] text-[#ffa62b]">The guy behind void/ui</p>
+              <h1 className="text-4xl font-semibold tracking-[-0.035em] text-neutral-50 sm:text-5xl">{CONTACT.name}</h1>
+              <p className="max-w-md text-sm leading-relaxed text-neutral-400">
+                Design engineer. I build interfaces that have weight: springs, shaders, sound and a lot of bevels.
+              </p>
+              <div className="flex flex-wrap items-center gap-2 pt-2">
+                <a
+                  href={CONTACT.portfolio}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex h-10 items-center gap-2 rounded-xl bg-neutral-100 px-4 text-[13px] font-medium text-neutral-950 outline-white/40 outline-offset-2 transition-colors duration-150 hover:bg-white focus-visible:outline focus-visible:outline-1"
+                >
+                  See my portfolio <ArrowUpRight className="size-3.5" />
+                </a>
+                <SocialLink href={CONTACT.socials.github} label="GitHub">
+                  <Github />
+                </SocialLink>
+                <SocialLink href={CONTACT.socials.linkedin} label="LinkedIn">
+                  <Linkedin />
+                </SocialLink>
+                <SocialLink href={CONTACT.socials.x} label="X">
+                  <XGlyph />
+                </SocialLink>
+              </div>
+            </div>
+          </div>
+
+          {/* Receipts: numbers that roll in on arrival (transitions.dev 26). */}
+          <dl className="t-stagger-line t-stagger-line--3 grid grid-cols-3 gap-2">
+            <Stat label="Components shipped">
+              <Reel value={String(registry.length)} start={shown} />
+            </Stat>
+            <Stat label="Projects live">
+              <Reel value={String(CONTACT.work.length).padStart(2, "0")} start={shown} />
+            </Stat>
+            <Stat
+              label={
+                <span className="flex items-center gap-1.5">
+                  <span aria-hidden="true" className={`size-1.5 ${available ? "bg-[rgb(126_190_152)]" : "bg-neutral-600"}`} />
+                  {available ? "Online" : "Away"} · {CONTACT.place}
+                </span>
+              }
+            >
+              <Reel value={time} start={shown} />
+            </Stat>
+          </dl>
+        </header>
+
+        {/* ── Things I've done ───────────────────────────────── */}
+        <section className="t-stagger-line t-stagger-line--4 mt-16 space-y-4" aria-labelledby="work-heading">
+          <SectionHead id="work-heading">Things I&apos;ve done</SectionHead>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {CONTACT.work.map((item) => (
+              <WorkCard key={item.title} item={item} />
+            ))}
+          </div>
+        </section>
+
+        {/* ── Let's talk ─────────────────────────────────────── */}
+        <section className="t-stagger-line t-stagger-line--5 mt-16 space-y-6" aria-labelledby="talk-heading">
+          <SectionHead id="talk-heading">Let&apos;s talk</SectionHead>
+          <div className="grid gap-6 md:grid-cols-2">
+            <div className="flex flex-col gap-3">
+              <p className={LABEL}>What brings you here?</p>
+              <SegmentedControl
+                aria-label="What brings you here?"
+                options={CONTACT.topics.map((t) => ({ value: t.value, label: t.label }))}
+                value={topic}
+                onValueChange={(v) => setTopic(v as ContactTopic)}
+                className="max-w-full"
+              />
+            </div>
+            <div className="flex flex-col gap-3">
+              <p className={LABEL}>Or reach me directly</p>
+              <EmailCard />
+            </div>
+          </div>
+
+          <div className="flex justify-center pt-4">
+            <SegmentedControl
+              aria-label="How do you want to get in touch?"
+              size="lg"
+              options={[
+                { value: "call", label: "Book a call", icon: <Calendar /> },
+                { value: "message", label: "Send a message", icon: <MessageSquare /> },
+              ]}
+              value={mode}
+              onValueChange={(v) => setMode(v as Mode)}
+            />
+          </div>
+
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={mode}
@@ -90,45 +174,33 @@ export function ContactView() {
               )}
             </motion.div>
           </AnimatePresence>
-        </div>
+        </section>
+
+        <footer className="t-stagger-line t-stagger-line--6 mt-20 flex flex-col items-center gap-3 text-center">
+          <BackToVoid />
+          <p className="font-geist-pixel text-[10px] uppercase tracking-[0.14em] text-neutral-600">Collapses this page back home</p>
+        </footer>
       </div>
     </main>
   );
 }
 
-function Identity() {
-  const now = useNow();
-  const time = now
-    ? new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", timeZone: CONTACT.timezone }).format(now)
-    : null;
-  const available = now ? isWorkingHours(now) : false;
-
+function SectionHead({ id, children }: { id: string; children: ReactNode }) {
   return (
-    <section className="flex items-center gap-5">
-      <div className="shrink-0 -rotate-3 rounded-[6px] bg-neutral-200 p-1.5 pb-5">
-        {/* eslint-disable-next-line @next/next/no-img-element -- void-lint-ignore: photo */}
-        <img
-          src={CONTACT.photo}
-          alt={CONTACT.name}
-          width={76}
-          height={76}
-          className="size-[76px] rounded-[2px] object-cover object-top"
-        />
-      </div>
-      <div className="min-w-0 space-y-1.5">
-        <h1 className="text-xl font-semibold tracking-[-0.02em] text-neutral-100">{CONTACT.name}</h1>
-        <p className="text-[13px] text-neutral-400">{CONTACT.role}</p>
-        <p className="flex items-center gap-2 text-[13px] text-neutral-500" aria-live="off">
-          <span
-            aria-hidden="true"
-            className={`size-1.5 rounded-full ${available ? "bg-[rgb(126_190_152)]" : "bg-neutral-600"}`}
-          />
-          <span className="tabular-nums">{time ?? " "}</span>
-          <span>in {CONTACT.place}</span>
-          <span className="sr-only">{available ? "(usually replies today)" : "(outside working hours)"}</span>
-        </p>
-      </div>
-    </section>
+    <div className="border-b border-white/[0.08] pb-2">
+      <h2 id={id} className="text-xs uppercase tracking-widest text-neutral-400">
+        {children}
+      </h2>
+    </div>
+  );
+}
+
+function Stat({ label, children }: { label: ReactNode; children: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-2 rounded-2xl border border-white/[0.06] border-t-white/[0.1] bg-[#0c0c0d] p-3">
+      <dt className="text-[11px] leading-tight text-neutral-500">{label}</dt>
+      <dd className="text-2xl font-semibold tracking-[-0.02em] text-neutral-100 sm:text-3xl">{children}</dd>
+    </div>
   );
 }
 

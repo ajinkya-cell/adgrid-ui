@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 import { Search } from "lucide-react";
 import { usePresentationStore } from "@/lib/presentation/store";
+import { Detonator } from "@/components/site/blast/Detonator";
 
 export function Navbar() {
   const pathname = usePathname();
@@ -77,6 +78,13 @@ export function Navbar() {
               {link.label}
             </Link>
           ))}
+          {pathname.startsWith("/contact") ? (
+            <span aria-current="page" className="whitespace-nowrap rounded-lg px-1.5 py-2 text-[10px] font-semibold text-white sm:px-2.5 sm:text-xs">
+              Contact
+            </span>
+          ) : (
+            <Detonator size="nav" label="Contact" />
+          )}
         </div>
 
         <div className="flex shrink-0 items-center gap-1">

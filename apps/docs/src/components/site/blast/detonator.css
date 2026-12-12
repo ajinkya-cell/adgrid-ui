@@ -1,0 +1,102 @@
+/* Detonator buttons that trigger the pixel blast. Motion timings follow the transitions.dev
+   token scale (fast 250ms open, quick 150ms close, smooth-out ease). */
+
+.det {
+  --det-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --det-bounce: cubic-bezier(0.34, 1.36, 0.64, 1);
+  --det-hot: 255 106 18;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  border-radius: 18px;
+  color: #e5e5e5;
+  text-decoration: none;
+  cursor: pointer;
+  user-select: none;
+  outline: none;
+}
+.det:focus-visible { box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.6); }
+
+/* The recessed well the button sits in. */
+.det-well {
+  position: relative;
+  width: 68px; height: 68px; flex: none;
+  border-radius: 16px;
+  background: #080808;
+  border: 1px solid rgba(255, 255, 255, 0.04);
+  box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.8), inset 0 -1px 0 rgba(255, 255, 255, 0.04);
+  display: grid; place-items: center;
+  perspective: 260px;
+}
+
+/* Hazard stripes around the well's rim. */
+.det-well::before {
+  content: ""; position: absolute; inset: 4px; border-radius: 12px;
+  background: repeating-linear-gradient(-45deg, rgba(255, 196, 0, 0.22) 0 5px, transparent 5px 10px);
+  -webkit-mask: radial-gradient(circle, transparent 23px, #000 24px);
+          mask: radial-gradient(circle, transparent 23px, #000 24px);
+}
+
+.det-btn {
+  position: relative;
+  width: 40px; height: 40px; border-radius: 50%;
+  background: radial-gradient(circle at 40% 30%, #ff8a4c 0%, #e0420f 45%, #7a1606 100%);
+  box-shadow:
+    0 4px 0 #4a0d04,
+    0 6px 10px rgba(0, 0, 0, 0.6),
+    inset 0 2px 2px rgba(255, 220, 190, 0.55),
+    0 0 18px rgba(var(--det-hot) / 0.25);
+  transition: transform 150ms var(--det-ease), box-shadow 250ms var(--det-ease);
+}
+.det-btn::after { /* specular */
+  content: ""; position: absolute; top: 6px; left: 10px; width: 14px; height: 7px; border-radius: 50%;
+  background: rgba(255, 255, 255, 0.45); filter: blur(1px);
+}
+
+/* Hinged safety cover: smoked acrylic, hinge at the top. */
+.det-cover {
+  position: absolute; inset: 6px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.05));
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 4px 10px rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(1.5px);
+  transform-origin: 50% 0;
+  transform: rotateX(0deg);
+  transition: transform 250ms var(--det-ease);
+}
+.det-cover::before { /* hinge pin */
+  content: ""; position: absolute; top: -3px; left: 18%; right: 18%; height: 5px; border-radius: 3px;
+  background: linear-gradient(180deg, #6a6a6e, #2a2a2c);
+}
+
+/* Hover: the cover lifts a crack and the button warms up. */
+.det:hover .det-cover, .det:focus-visible .det-cover { transform: rotateX(38deg); }
+.det:hover .det-btn, .det:focus-visible .det-btn { box-shadow: 0 4px 0 #4a0d04, 0 6px 10px rgba(0, 0, 0, 0.6), inset 0 2px 2px rgba(255, 220, 190, 0.55), 0 0 30px rgba(var(--det-hot) / 0.55); }
+
+/* Armed: cover flips open, button goes down, plate trembles while it charges. */
+.det[data-state="armed"] .det-cover { transform: rotateX(-118deg); transition-duration: 220ms; transition-timing-function: var(--det-bounce); }
+.det[data-state="armed"] .det-btn {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #4a0d04, inset 0 2px 2px rgba(255, 220, 190, 0.55), 0 0 44px rgba(var(--det-hot) / 0.9);
+  animation: det-charge 90ms steps(2) infinite;
+}
+.det[data-state="armed"] { animation: det-tremble 60ms linear infinite; }
+
+@keyframes det-charge { 50% { filter: brightness(1.6) saturate(1.3); } }
+@keyframes det-tremble {
+  0% { transform: translate(0, 0); }
+  25% { transform: translate(1px, -1px); }
+  50% { transform: translate(-1px, 1px); }
+  75% { transform: translate(1px, 1px); }
+}
+
+/* ── Nav size: a plain nav link that trembles while it charges ──── */
+.det-nav { display: inline-block; outline: none; }
+.det-nav:focus-visible { box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.7); }
+.det-nav[data-state="armed"] { animation: det-tremble 60ms linear infinite; color: #ffa62b; }
+
+@media (prefers-reduced-motion: reduce) {
+  .det, .det-nav, .det-cover, .det-btn { animation: none !important; transition: none !important; }
+}

@@ -14,6 +14,7 @@ import { LinkedinOriginal } from "devicons-react";
 import { HomeBento } from "@/components/site/HomeBento";
 import { RotatingHeadline, type HeadlinePart } from "@ui/animated/rotating-headline";
 import { HatchedText } from "@ui/animated/HatchedText";
+import { Detonator } from "@/components/site/blast/Detonator";
 
 const ROUGH_COLOR = "#7577e6";
 
@@ -421,16 +422,20 @@ export default function HomePage() {
 
         {/* ── Sign-off: a hatched wordmark over the tagline, whose words swap in turn ── */}
         <motion.section variants={itemVariants} className="space-y-3 pt-4 pb-6">
-          {/* Decorative: the page already has its Void UI heading at the top. */}
-          <HatchedText
-            text="Void UI"
-            pitch={3}
-            lineWidth={1}
-            intensity={0.85}
-            role="presentation"
-            aria-hidden
-            className="w-[150px] sm:w-[180px]"
-          />
+          {/* Decorative: the page already has its Void UI heading at the top.
+              The detonator sits on the wordmark's row and blows the page into /contact. */}
+          <div className="flex items-center justify-between gap-4">
+            <HatchedText
+              text="Void UI"
+              pitch={3}
+              lineWidth={1}
+              intensity={0.85}
+              role="presentation"
+              aria-hidden
+              className="w-[150px] sm:w-[180px]"
+            />
+            <Detonator href="/contact" label="Contact me" />
+          </div>
           <RotatingHeadline
             parts={TAGLINE}
             interval={2200}

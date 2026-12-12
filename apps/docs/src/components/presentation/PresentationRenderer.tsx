@@ -25,7 +25,17 @@ import { Popover, DropdownMenu, MenuItem, MenuCheckboxItem, MenuSeparator, MenuG
 import { Menubar, MenubarMenu } from "@ui/primitives/Menubar";
 import { RulerNav, type RulerNavGroup } from "@ui/primitives/RulerNav";
 import { Pagination } from "@ui/primitives/Pagination";
-import { BentoGrid, BentoGridItem } from "@ui/animated/BentoGrid";
+import {
+  BentoGrid,
+  BentoGridItem,
+  BentoDeploy,
+  BentoLatency,
+  BentoCommand,
+  BentoEdgeMap,
+  BentoAutoscale,
+  BentoStack,
+  BentoRollback,
+} from "@ui/animated/BentoGrid";
 import { Gauge } from "@ui/primitives/Gauge";
 import type { RegistryEntry } from "@/registry";
 import { CleanButtonDemo, CleanSwitcherDemo, CleanCheckboxDemo } from "./CleanDemos";
@@ -2209,59 +2219,62 @@ export function PresentationRenderer({
 
 function BentoGridDemo({ liveProps }: { liveProps?: Record<string, unknown> }) {
   const variant = (liveProps?.variant as "beveled" | "radiant") ?? "beveled";
+  // One beat per tile, 110ms apart in reading order.
+  const step = 110;
 
   return (
     <div className="w-full py-6 px-3 flex flex-col items-center justify-center">
-      <BentoGrid>
+      <BentoGrid variant={variant}>
         <BentoGridItem
-          variant={variant}
-          className="col-span-12 md:col-span-8"
-          title="Next.js App Router"
-          description="Server components, streaming SSR, and automated edge route bundling."
-          icon="nextjs"
-        />
+          className="md:col-span-8"
+          title="Push to deploy."
+          description="Every commit to main builds, bundles and goes live on its own URL."
+        >
+          <BentoDeploy delay={0} />
+        </BentoGridItem>
         <BentoGridItem
-          variant={variant}
-          className="col-span-12 md:col-span-4"
-          title="GitHub Integration"
-          description="Automated CI/CD workflows and version control registry sync."
-          icon="github"
-        />
+          className="md:col-span-4"
+          title="Cold starts, gone."
+          description="Functions boot before the request lands."
+          tray={false}
+        >
+          <BentoLatency delay={step} />
+        </BentoGridItem>
         <BentoGridItem
-          variant={variant}
-          className="col-span-12 md:col-span-4"
-          title="Express API Gateway"
-          description="Low-latency REST and WebSocket microservice routing."
-          icon="express"
-        />
+          className="md:col-span-4"
+          title="Everything is ⌘K."
+          description="Add a database without leaving the keyboard."
+        >
+          <BentoCommand delay={step * 2} />
+        </BentoGridItem>
         <BentoGridItem
-          variant={variant}
-          className="col-span-12 md:col-span-4"
-          title="PostgreSQL Cluster"
-          description="ACID-compliant relational database engine with automated query optimization."
-          icon="postgres"
-        />
+          className="md:col-span-4"
+          title="Close to every user."
+          description="Reads come from the nearest replica."
+        >
+          <BentoEdgeMap delay={step * 3} />
+        </BentoGridItem>
         <BentoGridItem
-          variant={variant}
-          className="col-span-12 md:col-span-4"
-          title="TypeScript Core"
-          description="Strict end-to-end type safety with automatic prop inference."
-          icon="typescript"
-        />
+          className="md:col-span-4"
+          title="Scales on its own."
+          description="Up for the launch, back down by morning."
+        >
+          <BentoAutoscale delay={step * 4} />
+        </BentoGridItem>
         <BentoGridItem
-          variant={variant}
-          className="col-span-12 md:col-span-6"
-          title="Redis In-Memory Cache"
-          description="Sub-millisecond data persistence and pub/sub message brokering."
-          icon="redis"
-        />
+          className="md:col-span-6"
+          title="Bring your stack."
+          description="If it builds, it ships."
+        >
+          <BentoStack delay={step * 5} />
+        </BentoGridItem>
         <BentoGridItem
-          variant={variant}
-          className="col-span-12 md:col-span-6"
-          title="Node.js Runtime"
-          description="Asynchronous event-driven backend performance."
-          icon="nodejs"
-        />
+          className="md:col-span-6"
+          title="Undo a bad deploy."
+          description="Roll back to any build from the last 30 days."
+        >
+          <BentoRollback delay={step * 6} />
+        </BentoGridItem>
       </BentoGrid>
     </div>
   );

@@ -256,8 +256,29 @@ export type { GlobeProps, GlobeVariant, GlobeDots } from "./animated/Globe";
 
 
 // 3D Skeuomorphic BentoGrid Component
-export { BentoGrid, BentoGridItem } from "./animated/BentoGrid";
-export type { BentoGridProps, BentoGridItemProps, BentoIconType } from "./animated/BentoGrid";
+export {
+  BentoGrid,
+  BentoGridItem,
+  BentoDeploy,
+  BentoLatency,
+  BentoCommand,
+  BentoEdgeMap,
+  BentoAutoscale,
+  BentoStack,
+  BentoRollback,
+} from "./animated/BentoGrid";
+export type {
+  BentoGridProps,
+  BentoGridItemProps,
+  BentoIconType,
+  BentoGridVariant,
+  BentoVisualProps,
+  BentoDeployProps,
+  BentoLatencyProps,
+  BentoCommandProps,
+  BentoAutoscaleProps,
+  BentoStackProps,
+} from "./animated/BentoGrid";
 
 // Minimalist Precision Meter / Sentiment Gauge Component
 export { Meter } from "./animated/Meter";

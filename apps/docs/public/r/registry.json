@@ -2276,10 +2276,10 @@
       "name": "bento-grid",
       "type": "registry:ui",
       "title": "Bento Grid",
-      "description": "A dark Bento Grid with Inter typography, unboxed brand icons, and beveled or radiant card variants.",
+      "description": "A feature bento built from faux product UI in the void material: a deploy terminal hero, a cold-start stat, a ⌘K palette, an edge-replica diagram, a machined autoscale dial, stack keycaps and a rollback scrubber, each playing one beat as it scrolls in.",
       "dependencies": [
-        "framer-motion",
-        "devicons-react"
+        "devicons-react",
+        "lucide-react"
       ],
       "files": [
         {
