@@ -6,7 +6,7 @@
 // until `release()` is called (the next page is ready), then burns away to reveal it.
 // "implode" closes the screen from the edges into the centre, then burns away the same way.
 
-export type BlastMode = "detonate" | "implode";
+export type BlastMode = "detonate" | "implode" | "warp";
 
 export const CELL = 6; // CSS pixels per blast pixel
 
@@ -66,6 +66,7 @@ const MIN_HOLD = 820; // never reveal before this
 const COOL = 380; // fire settles into smoke before the reveal
 const BURN = 1050; // burn-away reveal
 const IMPLODE = 620;
+const WARP = 1150; // streaks, then white-out, then the browser leaves
 
 export class PixelBlast {
   private ctx: CanvasRenderingContext2D;
@@ -107,6 +108,7 @@ export class PixelBlast {
       Math.hypot(this.w - this.ox, this.h - this.oy),
     );
     if (mode === "detonate") this.spawnDebris();
+    if (mode === "warp") this.spawnStreaks();
     this.tick = this.tick.bind(this);
     this.raf = requestAnimationFrame(this.tick);
   }
@@ -133,6 +135,54 @@ export class PixelBlast {
     }
   }
 
+  private streaks: { a: number; r: number; v: number; heat: number }[] = [];
+  private spawnStreaks() {
+    for (let i = 0; i < 320; i++)
+      this.streaks.push({ a: Math.random() * Math.PI * 2, r: 2 + Math.random() * 24, v: 0.6 + Math.random() * 1.6, heat: Math.random() });
+  }
+
+  // Warp: the page darkens through a dither, star streaks rush outward and
+  // stretch, then a white core swells to fill the screen. No reveal: we leave.
+  private renderWarp(t: number) {
+    const data = this.img.data;
+    const dark = Math.min(1, t / 420);
+    for (let y = 0; y < this.h; y++)
+      for (let x = 0; x < this.w; x++) {
+        if (BAYER[(y & 3) * 4 + (x & 3)] > dark) continue;
+        const o = (y * this.w + x) * 4;
+        data[o] = 6; data[o + 1] = 6; data[o + 2] = 12; data[o + 3] = 255;
+      }
+    const k = t / 1000;
+    for (const s of this.streaks) {
+      const r = s.r * Math.exp(k * 3.2 * s.v);
+      const len = 1 + r * Math.min(0.6, k * 0.7);
+      const cos = Math.cos(s.a), sin = Math.sin(s.a);
+      const idx = s.heat > 0.8 ? 6 : s.heat > 0.55 ? 8 : 9;
+      for (let i = 0; i < len; i++) {
+        const rr = r - i;
+        if (rr < 0) break;
+        const px = Math.round(this.ox + cos * rr), py = Math.round(this.oy + sin * rr);
+        if (px < 0 || py < 0 || px >= this.w || py >= this.h) continue;
+        const c = i < len * 0.35 ? PALETTE[idx] : i < len * 0.7 ? PALETTE[Math.max(3, idx - 2)] : PALETTE[3];
+        const o = (py * this.w + px) * 4;
+        data[o] = c[0]; data[o + 1] = c[1]; data[o + 2] = c[2]; data[o + 3] = 255;
+      }
+    }
+    // White core: a dithered disc that swells to cover everything.
+    const core = t < 650 ? 0 : this.reach * 1.25 * Math.pow((t - 650) / (WARP - 650), 2.2);
+    if (core > 0)
+      for (let y = 0; y < this.h; y++)
+        for (let x = 0; x < this.w; x++) {
+          const d = Math.hypot(x - this.ox, y - this.oy);
+          if (d > core) continue;
+          const edge = 1 - d / Math.max(1, core);
+          const idx = edge > 0.12 || BAYER[(y & 3) * 4 + (x & 3)] < edge * 8 ? TOP : 8;
+          const c = PALETTE[idx];
+          const o = (y * this.w + x) * 4;
+          data[o] = c[0]; data[o + 1] = c[1]; data[o + 2] = c[2]; data[o + 3] = 255;
+        }
+  }
+
   private spawnEmbers() {
     for (let i = 0; i < 110; i++) {
       this.embers.push({
@@ -150,6 +200,17 @@ export class PixelBlast {
     const data = this.img.data;
     data.fill(0);
 
+    if (this.mode === "warp") {
+      data.fill(0);
+      this.renderWarp(t);
+      this.ctx.putImageData(this.img, 0, 0);
+      if (t >= WARP && !this.coveredFired) {
+        this.coveredFired = true;
+        this.onCovered();
+      }
+      this.raf = requestAnimationFrame(this.tick);
+      return;
+    }
     const coverEnd = this.mode === "detonate" ? GROW : IMPLODE;
     if (t >= coverEnd && !this.coveredFired) {
       this.coveredFired = true;
@@ -282,21 +343,31 @@ export function playBoom(kind: BlastMode) {
     const ng = ac.createGain();
     ng.gain.setValueAtTime(kind === "detonate" ? 1 : 0.5, now);
     ng.gain.exponentialRampToValueAtTime(0.001, now + 1.5);
+    if (kind === "warp") {
+      // A rising whoosh instead of a boom.
+      lp.frequency.cancelScheduledValues(now);
+      lp.frequency.setValueAtTime(300, now);
+      lp.frequency.exponentialRampToValueAtTime(5000, now + 1.1);
+      ng.gain.cancelScheduledValues(now);
+      ng.gain.setValueAtTime(0.001, now);
+      ng.gain.exponentialRampToValueAtTime(0.6, now + 1.0);
+      ng.gain.exponentialRampToValueAtTime(0.001, now + 1.4);
+    }
     src.connect(lp).connect(ng).connect(master);
 
     const sub = ac.createOscillator();
     sub.type = "sine";
-    sub.frequency.setValueAtTime(kind === "detonate" ? 90 : 50, now);
-    sub.frequency.exponentialRampToValueAtTime(kind === "detonate" ? 32 : 120, now + 0.6);
+    sub.frequency.setValueAtTime(kind === "detonate" ? 90 : kind === "warp" ? 70 : 50, now);
+    sub.frequency.exponentialRampToValueAtTime(kind === "detonate" ? 32 : kind === "warp" ? 520 : 120, now + (kind === "warp" ? 1.1 : 0.6));
     const sg = ac.createGain();
-    sg.gain.setValueAtTime(0.9, now);
-    sg.gain.exponentialRampToValueAtTime(0.001, now + 0.8);
+    sg.gain.setValueAtTime(kind === "warp" ? 0.25 : 0.9, now);
+    sg.gain.exponentialRampToValueAtTime(0.001, now + (kind === "warp" ? 1.2 : 0.8));
     sub.connect(sg).connect(master);
 
     src.start(now);
     sub.start(now);
     src.stop(now + 1.6);
-    sub.stop(now + 0.9);
+    sub.stop(now + 1.3);
     setTimeout(() => ac.close(), 2000);
   } catch {
     // No audio: the blast still plays.

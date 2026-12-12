@@ -31,8 +31,10 @@ export function Detonator({ href = "/contact", size = "plate", label = "Contact 
     router.prefetch(href);
     setState("armed");
     setTimeout(() => {
-      const r = ref.current?.getBoundingClientRect();
-      const origin = r ? { x: r.left + (size === "plate" ? 34 : r.width / 2), y: r.top + r.height / 2 } : { x: innerWidth / 2, y: innerHeight / 2 };
+      // Blow up from the red button itself (the well), or the middle of the nav link.
+      const el = ref.current?.querySelector(".det-well") ?? ref.current;
+      const r = el?.getBoundingClientRect();
+      const origin = r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : { x: innerWidth / 2, y: innerHeight / 2 };
       detonate(href, origin);
       setTimeout(() => setState("idle"), 900);
     }, CHARGE_MS[size]);
@@ -58,6 +60,10 @@ export function Detonator({ href = "/contact", size = "plate", label = "Contact 
         <span className="det-btn" />
         <span className="det-cover" />
       </span>
+      <svg className="det-arrow" viewBox="0 0 26 16" fill="none" aria-hidden="true">
+        <path d="M24 11.5c-6 1.6-13.5 1-20-4.5" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" />
+        <path d="M8.4 4.6 3.6 6.8l2.6 4.4" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
       <RoughHandwriting
         font="reenie-beanie"
         color="#ffffff"

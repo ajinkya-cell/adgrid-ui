@@ -2,149 +2,124 @@
 
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { ArrowUpRight } from "lucide-react";
+import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
+import { AudioWave01Icon, FigmaIcon, FramerIcon, ReactIcon, TailwindcssIcon, ThreeDViewIcon, TypescriptIcon } from "@hugeicons/core-free-icons";
+import { NextjsPlain } from "devicons-react";
 import { useBlast } from "@/components/site/blast/BlastProvider";
 import { CONTACT } from "./contact.config";
 import { rollReel, setReel } from "./reel";
 
 /* ── Inspiration marquee ─────────────────────────────────────────────
-   Two rows drifting in opposite directions. Hovering a row stops it, the
-   chip lifts with the transitions.dev avatar-group spring, and its note opens. */
+   One row of names drifting by. Chips never change size (a growing chip used to
+   push a different name under the cursor); the note shows in a caption below,
+   swapped in with the transitions.dev text-swap motion. Hovering pauses the row. */
 export function InspirationMarquee() {
   const people = CONTACT.inspirations;
-  const half = Math.ceil(people.length / 2);
-  const rows = [people.slice(0, half), people.slice(half)];
+  const [active, setActive] = useState<(typeof people)[number] | null>(null);
+
   return (
-    <section aria-labelledby="inspired-by" className="space-y-1">
+    <section aria-labelledby="inspired-by" className="space-y-3">
       <p id="inspired-by" className="px-1 font-geist-pixel text-[11px] uppercase tracking-[0.14em] text-neutral-500">
         People who made me do this
       </p>
-      {rows.map((row, i) => (
-        <MarqueeRow key={i} people={[...row, ...row]} reverse={i === 1} />
-      ))}
+      <div className="contact-marquee" onMouseLeave={() => setActive(null)}>
+        {/* Two identical tracks side by side make the loop seamless; the second is hidden from AT. */}
+        {[0, 1].map((copy) => (
+          <ul key={copy} className="contact-marquee-track" aria-hidden={copy === 1 || undefined}>
+            {people.map((p) => (
+              <li key={p.name}>
+                <a
+                  href={p.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  tabIndex={copy === 1 ? -1 : undefined}
+                  className="contact-chip"
+                  onMouseEnter={() => setActive(p)}
+                  onFocus={() => setActive(p)}
+                  onBlur={() => setActive(null)}
+                >
+                  <span className="contact-chip-pixel" aria-hidden="true" />
+                  {p.name}
+                </a>
+              </li>
+            ))}
+          </ul>
+        ))}
+      </div>
+      <p className="h-5 px-1 text-center text-[13px] text-neutral-500" aria-live="polite">
+        <span key={active?.name ?? "idle"} className="contact-caption inline-block">
+          {active ? (
+            <>
+              <span className="text-neutral-200">{active.name}</span> · {active.note}
+            </>
+          ) : null}
+        </span>
+      </p>
     </section>
   );
 }
 
-function MarqueeRow({ people, reverse }: { people: readonly (typeof CONTACT.inspirations)[number][]; reverse: boolean }) {
-  const rootRef = useRef<HTMLDivElement>(null);
+/* ── Photo shuffle ───────────────────────────────────────────────────
+   Three photos stacked in one spot. Every few seconds (or on click) the front
+   one flicks out to the side and slides in at the back of the deck. */
+const SLOTS = [
+  "translate(0px, 0px) rotate(-2deg) scale(1)",
+  "translate(14px, -10px) rotate(5deg) scale(0.95)",
+  "translate(-14px, -18px) rotate(-8deg) scale(0.9)",
+];
+const FLICK = "translate(78%, -6%) rotate(16deg) scale(1)";
 
-  // transitions.dev 11: set the timing function inline before writing the vars.
-  const setShifts = (track: HTMLElement | null, activeIdx: number | null, phase: "in" | "out") => {
-    const root = rootRef.current;
-    if (!root) return;
-    const cs = getComputedStyle(root);
-    const num = (n: string, fb: number) => {
-      const v = parseFloat(cs.getPropertyValue(n));
-      return Number.isFinite(v) ? v : fb;
-    };
-    const lift = num("--avatar-lift", -4);
-    const falloff = num("--avatar-falloff", 0.45);
-    const scale = num("--avatar-scale", 1.05);
-    const tf = cs.getPropertyValue(phase === "out" ? "--avatar-ease-out" : "--avatar-ease-in").trim();
-    const scope = activeIdx == null ? root : track ?? root;
-    scope.querySelectorAll<HTMLElement>(".t-avatar").forEach((el, i) => {
-      el.style.transitionTimingFunction = tf;
-      if (activeIdx == null) {
-        el.style.setProperty("--shift", "0px");
-        el.style.setProperty("--scale-active", "1");
-        return;
-      }
-      const d = Math.abs(i - activeIdx);
-      el.style.setProperty("--shift", (lift * Math.pow(falloff, d)).toFixed(3) + "px");
-      el.style.setProperty("--scale-active", i === activeIdx ? String(scale) : "1");
-    });
+export function PhotoShuffle({ start }: { start: boolean }) {
+  const photos = CONTACT.photos;
+  const [order, setOrder] = useState(() => photos.map((_, i) => i));
+  const [flicking, setFlicking] = useState(false);
+  const hover = useRef(false);
+
+  const shuffle = () => {
+    if (flicking) return;
+    setFlicking(true);
+    // Out (fast) then to the back of the deck.
+    setTimeout(() => {
+      setOrder((o) => [...o.slice(1), o[0]]);
+      setFlicking(false);
+    }, 260);
   };
 
-  // Two identical tracks side by side make the loop seamless; the second is hidden from AT.
-  return (
-    <div ref={rootRef} className="contact-marquee" data-dir={reverse ? "reverse" : "forward"} onMouseLeave={() => setShifts(null, null, "out")}>
-      {[0, 1].map((copy) => (
-        <ul key={copy} className="contact-marquee-track" aria-hidden={copy === 1 || undefined}>
-          {people.map((p, i) => (
-            <li
-              key={`${p.name}-${i}`}
-              className="t-avatar"
-              aria-hidden={copy === 0 && i >= people.length / 2 ? true : undefined}
-              onMouseEnter={(e) => setShifts(e.currentTarget.parentElement, i, "in")}>
-              <a
-                href={p.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                tabIndex={copy === 1 || i >= people.length / 2 ? -1 : undefined}
-                className="contact-chip"
-              >
-                <span className="contact-chip-pixel" aria-hidden="true" />
-                {p.name}
-                <span className="contact-chip-note">
-                  <span>· {p.note}</span>
-                </span>
-              </a>
-            </li>
-          ))}
-        </ul>
-      ))}
-    </div>
-  );
-}
-
-/* ── Pixel portrait ──────────────────────────────────────────────────
-   The photo resolves out of the blast: 4px → 8 → 14 → 24 → 48 → sharp. */
-const STEPS = [4, 7, 12, 20, 34, 56];
-export function PixelPortrait({ start, size = 112 }: { start: boolean; size?: number }) {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [sharp, setSharp] = useState(false);
-
   useEffect(() => {
-    if (!start) return;
-    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduce) {
-      setSharp(true);
-      return;
-    }
-    const img = new Image();
-    img.src = CONTACT.photo;
-    const timers: number[] = [];
-    img.onload = () => {
-      const canvas = canvasRef.current;
-      if (!canvas) return;
-      const ctx = canvas.getContext("2d")!;
-      // Cover-crop to a square, top-aligned, like object-position: top.
-      const s = Math.min(img.width, img.height);
-      STEPS.forEach((step, i) => {
-        timers.push(
-          window.setTimeout(() => {
-            canvas.width = step;
-            canvas.height = step;
-            ctx.imageSmoothingEnabled = true;
-            ctx.drawImage(img, (img.width - s) / 2, 0, s, s, 0, 0, step, step);
-          }, i * 95),
-        );
-      });
-      timers.push(window.setTimeout(() => setSharp(true), STEPS.length * 95));
-    };
-    return () => timers.forEach(clearTimeout);
+    if (!start || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const id = setInterval(() => !hover.current && shuffle(), 2800);
+    return () => clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [start]);
 
   return (
-    <div className="relative shrink-0 rounded-[14px] bg-[#080808] p-1.5 shadow-[inset_0_3px_8px_rgba(0,0,0,0.8)]" style={{ width: size + 12, height: size + 12 }}>
-      <canvas
-        ref={canvasRef}
-        aria-hidden="true"
-        width={1}
-        height={1}
-        className="pixel-portrait absolute left-1.5 top-1.5 rounded-[9px] bg-[#0c0a0a]"
-        style={{ width: size, height: size, opacity: sharp ? 0 : 1, transition: "opacity 250ms ease-out" }}
-      />
-      {/* eslint-disable-next-line @next/next/no-img-element -- void-lint-ignore: photo */}
-      <img
-        src={CONTACT.photo}
-        alt={CONTACT.name}
-        width={size}
-        height={size}
-        className="rounded-[9px] object-cover object-top"
-        style={{ width: size, height: size, opacity: sharp ? 1 : 0, transition: "opacity 250ms ease-out" }}
-      />
-    </div>
+    <button
+      type="button"
+      onClick={shuffle}
+      onMouseEnter={() => (hover.current = true)}
+      onMouseLeave={() => (hover.current = false)}
+      aria-label="Shuffle photos"
+      className="photo-shuffle relative mx-auto block aspect-[4/5] w-[min(260px,70vw)] outline-none focus-visible:ring-2 focus-visible:ring-white/60 rounded-3xl"
+    >
+      {photos.map((src, i) => {
+        const slot = order.indexOf(i);
+        const front = slot === 0;
+        return (
+          <span
+            key={i}
+            className="photo-shuffle-card"
+            style={{
+              transform: front && flicking ? FLICK : SLOTS[Math.min(slot, SLOTS.length - 1)],
+              zIndex: front && flicking ? 10 : photos.length - slot,
+              transitionDuration: front && flicking ? "260ms" : "500ms",
+            }}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element -- void-lint-ignore: photo */}
+            <img src={src} alt={front ? CONTACT.name : ""} draggable={false} className="h-full w-full rounded-[14px] object-cover object-top" />
+          </span>
+        );
+      })}
+    </button>
   );
 }
 
@@ -255,4 +230,102 @@ export function BackToVoid() {
       Back to the void
     </a>
   );
+}
+
+/* ── Built with: cartridges in a slot ────────────────────────────────
+   Each tool is a pixel cartridge standing in a console slot. Hover, focus or
+   tap one and it pulls up out of the slot; the caption says what I use it for. */
+export function BuiltWith() {
+  const stack = CONTACT.stack;
+  const [active, setActive] = useState<number | null>(null);
+  const current = active == null ? null : stack[active];
+
+  return (
+    <section aria-labelledby="built-with" className="mx-auto w-full max-w-[380px]">
+      <p id="built-with" className="-mb-2 px-[14px] text-left font-geist-pixel text-[11px] uppercase tracking-[0.14em] text-neutral-500">
+        Built with
+      </p>
+      <div className="cart-console" onMouseLeave={() => setActive(null)}>
+        <div className="cart-row">
+          {stack.map((t, i) => (
+            <button
+              key={t.tag}
+              type="button"
+              className="cart"
+              data-active={active === i || undefined}
+              style={{ ["--cart-color" as string]: t.color }}
+              aria-label={`${t.name}: ${t.use}`}
+              onMouseEnter={() => setActive(i)}
+              onFocus={() => setActive(i)}
+              onBlur={() => setActive(null)}
+              onClick={() => setActive((a) => (a === i ? null : i))}
+            >
+              <span className="cart-icon" aria-hidden="true">
+                <StackIcon tag={t.tag} />
+              </span>
+            </button>
+          ))}
+        </div>
+        <div className="cart-slot" aria-hidden="true" />
+      </div>
+      <p className="mt-3 h-10 px-2 text-center text-[13px] leading-snug text-neutral-500" aria-live="polite">
+        <span key={current?.tag ?? "idle"} className="contact-caption inline-block">
+          {current ? (
+            <>
+              <span className="text-neutral-100">{current.name}</span> · {current.use}
+            </>
+          ) : (
+            "Pull a cartridge"
+          )}
+        </span>
+      </p>
+    </section>
+  );
+}
+
+/* ── Name: pixel-pop letters ─────────────────────────────────────────
+   Each letter is its own block. Idle: every few seconds a wave runs through
+   the name and each letter steps through the palette with a hard pixel drop
+   shadow, then settles to white. Hover: the letter under the cursor pops up
+   hot and its neighbours warm with a falloff; leaving lets them spring back. */
+export function SweepName({ children }: { children: string }) {
+  const [hot, setHot] = useState<number | null>(null);
+  const letters = [...children];
+
+  return (
+    <span className="pixel-name" aria-label={children} data-hover={hot != null || undefined} onPointerLeave={() => setHot(null)}>
+      {letters.map((ch, i) => {
+        const dist = hot == null ? 99 : Math.abs(i - hot);
+        const heat = dist === 0 ? 3 : dist === 1 ? 2 : dist === 2 ? 1 : 0;
+        return (
+          <span
+            key={i}
+            aria-hidden="true"
+            className="pixel-letter"
+            data-heat={heat || undefined}
+            style={{ ["--i" as string]: i }}
+            onPointerEnter={() => ch !== " " && setHot(i)}
+          >
+            {ch === " " ? "\u00a0" : ch}
+          </span>
+        );
+      })}
+    </span>
+  );
+}
+
+const STACK_ICONS: Record<string, IconSvgElement> = {
+  REACT: ReactIcon,
+  TS: TypescriptIcon,
+  TW: TailwindcssIcon,
+  MOTION: FramerIcon,
+  THREE: ThreeDViewIcon,
+  AUDIO: AudioWave01Icon,
+  FIGMA: FigmaIcon,
+};
+function StackIcon({ tag }: { tag: string }) {
+  // Hugeicons has no Next.js mark, so that one comes from devicons, drawn in currentColor.
+  if (tag === "NEXT") return <NextjsPlain size="20px" color="currentColor" />;
+  const icon = STACK_ICONS[tag];
+  return icon ? <HugeiconsIcon icon={icon} size={20} strokeWidth={1.6} /> : null;
 }

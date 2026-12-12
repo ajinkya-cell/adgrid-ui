@@ -8,7 +8,7 @@
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 14px;
+  gap: 6px;
   border-radius: 18px;
   color: #e5e5e5;
   text-decoration: none;
@@ -100,3 +100,6 @@
 @media (prefers-reduced-motion: reduce) {
   .det, .det-nav, .det-cover, .det-btn { animation: none !important; transition: none !important; }
 }
+
+/* Tiny hand-drawn arrow from the label back to the button. */
+.det-arrow { width: 26px; height: 16px; flex: none; color: rgba(255, 255, 255, 0.75); margin-left: 4px; }

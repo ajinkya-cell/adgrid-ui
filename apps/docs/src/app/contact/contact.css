@@ -1,4 +1,4 @@
-/* Contact page motion. transitions.dev snippets: 18 Texts reveal, 11 Avatar group hover,
+/* Contact page motion. transitions.dev snippets: 18 Texts reveal, 04 Text states swap,
    19 Card hover tilt, 26 Spinning counter. Tokens are scoped to .contact-page instead of :root
    so they can't collide with the rest of the site. Free for personal and commercial use; see the
    skill's LICENSE.txt. */
@@ -10,14 +10,6 @@
   --stagger-stagger: 80ms;
   --stagger-blur: 3px;
   --stagger-ease: cubic-bezier(0.22, 1, 0.36, 1);
-
-  /* 11 Avatar group hover */
-  --avatar-lift: -4px;
-  --avatar-dur: 320ms;
-  --avatar-scale: 1.05;
-  --avatar-falloff: 0.45;
-  --avatar-ease-in: cubic-bezier(0.22, 1, 0.36, 1);
-  --avatar-ease-out: cubic-bezier(0.34, 3.85, 0.64, 1);
 
   /* 19 Card hover tilt */
   --tilt-perspective: 1000px;
@@ -85,20 +77,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .t-stagger-line { transition: none !important; }
-}
-
-/* ---- 11 Avatar group hover ---- */
-.t-avatar {
-  transform-origin: center;
-  transform:
-    translateY(var(--shift, 0px))
-    scale(var(--scale-active, 1));
-  transition: transform var(--avatar-dur) var(--avatar-ease-in);
-  will-change: transform;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .t-avatar { transition: none !important; transform: none !important; }
 }
 
 /* ---- 19 Card hover tilt ---- */
@@ -186,7 +164,6 @@
   padding: 10px 5px;
   animation: contact-marquee var(--marquee-dur) linear infinite;
 }
-.contact-marquee[data-dir="reverse"] .contact-marquee-track { animation-direction: reverse; }
 .contact-marquee:hover .contact-marquee-track { animation-play-state: paused; }
 @keyframes contact-marquee { to { transform: translateX(-100%); } }
 
@@ -212,20 +189,217 @@
   text-decoration: none;
 }
 .contact-chip-pixel { width: 6px; height: 6px; background: #ff6a12; box-shadow: 0 0 6px rgba(255, 106, 18, 0.7); }
-.contact-chip-note {
-  display: inline-grid;
-  grid-template-columns: 0fr;
-  color: #8a8a8a;
-  font-size: 12px;
-  transition: grid-template-columns 250ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-.contact-chip-note > span { overflow: hidden; }
-.contact-chip:hover .contact-chip-note, .contact-chip:focus-visible .contact-chip-note { grid-template-columns: 1fr; }
+.contact-chip { transition: border-color 150ms ease-out, color 150ms ease-out; }
+.contact-chip:hover { border-color: rgba(255, 166, 43, 0.45); color: #fff; }
 .contact-chip:focus-visible { outline: 2px solid rgba(255, 255, 255, 0.6); outline-offset: 2px; }
 
-@media (prefers-reduced-motion: reduce) {
-  .contact-chip-note { transition: none; }
+
+/* Marquee caption: transitions.dev 04 text swap (rise 4px, 2px blur, 150ms ease-in-out). */
+.contact-caption { animation: contact-caption 150ms ease-in-out both; }
+@keyframes contact-caption { from { opacity: 0; transform: translateY(4px); filter: blur(2px); } }
+
+/* Photo shuffle: machined frames stacked in one spot. */
+.photo-shuffle-card {
+  position: absolute;
+  inset: 0;
+  padding: 8px;
+  border-radius: 22px;
+  background: #141415;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-top-color: rgba(255, 255, 255, 0.15);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 18px 40px rgba(0, 0, 0, 0.45);
+  transition-property: transform;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
 }
 
-/* Pixel portrait canvas */
-.pixel-portrait { image-rendering: pixelated; }
+@media (prefers-reduced-motion: reduce) {
+  .contact-caption { animation: none; }
+  .photo-shuffle-card { transition: none; }
+}
+
+/* Live panels (terminal + local sky): a sunken well on the page. */
+.contact-term {
+  background: #0a0a0b;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-bottom-color: rgba(255, 255, 255, 0.09);
+  box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.7);
+}
+.contact-caret {
+  display: inline-block;
+  width: 0.55em;
+  height: 1.05em;
+  margin-left: 2px;
+  vertical-align: -0.18em;
+  background: #ffa62b;
+  animation: contact-caret 1s steps(1) infinite;
+}
+@keyframes contact-caret { 50% { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .contact-caret { animation: none; }
+}
+
+/* Name: pixel-pop letters. Colour changes step (no fades) so it reads as
+   pixels; the hard, unblurred drop shadow is the "pixel" part. */
+.pixel-name { display: inline-block; cursor: default; }
+.pixel-letter {
+  --lift: 0px;
+  display: inline-block;
+  color: #fafafa;
+  transform: translateY(var(--lift));
+  transition: transform 320ms cubic-bezier(0.34, 3.85, 0.64, 1), color 80ms steps(1), text-shadow 80ms steps(1);
+  animation: pixel-wave 8s infinite;
+  animation-delay: calc(1.2s + var(--i) * 55ms);
+  animation-timing-function: steps(1, end);
+}
+@keyframes pixel-wave {
+  0%   { color: #fafafa; text-shadow: none; transform: translateY(0); }
+  1.2% { color: #fff1c8; text-shadow: 0 3px 0 #ffa62b; transform: translateY(-3px); }
+  2.4% { color: #ffa868; text-shadow: 0 3px 0 #b25d86; transform: translateY(-2px); }
+  3.6% { color: #e47a6b; text-shadow: 0 2px 0 #4f3f80; transform: translateY(-1px); }
+  4.8%, 100% { color: #fafafa; text-shadow: none; transform: translateY(0); }
+}
+/* Hovering anywhere on the name pauses the idle wave. */
+.pixel-name[data-hover] .pixel-letter { animation: none; transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), color 80ms steps(1), text-shadow 80ms steps(1); }
+.pixel-letter[data-heat="1"] { --lift: -2px; color: #ffd9b0; text-shadow: 0 2px 0 #7a4f8e; }
+.pixel-letter[data-heat="2"] { --lift: -5px; color: #ffa868; text-shadow: 0 4px 0 #b25d86; }
+.pixel-letter[data-heat="3"] { --lift: -9px; color: #fff1c8; text-shadow: 0 5px 0 #ff6a12, 0 9px 0 #4f3f80; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pixel-letter { animation: none; transition: none; }
+}
+
+/* ── Built with: minimal cartridges in a slot ─────────────────────
+   Matte tiles with a clipped corner and one icon each. Pulled: the tile
+   rises, the icon takes the tool's colour and a soft glow sits under it. */
+.cart-console {
+  --cart-ease: cubic-bezier(0.34, 1.36, 0.64, 1);
+  position: relative;
+  padding-top: 18px;
+}
+.cart-row {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 8px;
+  padding: 0 14px;
+}
+.cart {
+  position: relative;
+  height: 64px;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 13px;
+  background: linear-gradient(180deg, #1d1d20, #151517);
+  clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 0 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09), inset 1px 0 0 rgba(255, 255, 255, 0.04);
+  color: #6b6b70;
+  transform: translateY(6px);
+  transition: transform 250ms var(--cart-ease), color 150ms ease-out, background-color 150ms ease-out;
+  outline: none;
+}
+.cart-icon { display: grid; place-items: center; width: 20px; height: 20px; }
+.cart:hover, .cart[data-active] { transform: translateY(-8px); color: var(--cart-color); }
+.cart:focus-visible { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.6); }
+
+/* The slot: a thin bar that hides the tiles' feet. */
+.cart-slot {
+  position: relative;
+  z-index: 2;
+  height: 22px;
+  margin-top: -14px;
+  border-radius: 8px;
+  background: #0d0d0e;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-top-color: rgba(255, 255, 255, 0.12);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cart { transition: none; }
+}
+
+/* ── Paper plane message ─────────────────────────────────────────── */
+.plane-sheet {
+  position: relative;
+  border-radius: 4px;
+  background: #151517;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-top-color: rgba(255, 255, 255, 0.13);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 24px 50px rgba(0, 0, 0, 0.45);
+  clip-path: polygon(0 0, 50% 0, 100% 0, 100% 100%, 50% 100%, 0 100%);
+  transform-origin: 50% 45%;
+}
+/* The fold lines, faintly printed from the start: centre crease and the two
+   corner folds of a dart. */
+.plane-creases {
+  position: absolute; inset: 0; pointer-events: none;
+  background:
+    linear-gradient(90deg, transparent calc(50% - 0.5px), rgba(255, 255, 255, 0.05) calc(50% - 0.5px) calc(50% + 0.5px), transparent calc(50% + 0.5px)),
+    linear-gradient(to bottom right, transparent calc(50% - 0.5px), rgba(255, 255, 255, 0.035) calc(50% - 0.5px) calc(50% + 0.5px), transparent calc(50% + 0.5px)) left top / 50% 100% no-repeat,
+    linear-gradient(to bottom left, transparent calc(50% - 0.5px), rgba(255, 255, 255, 0.035) calc(50% - 0.5px) calc(50% + 0.5px), transparent calc(50% + 0.5px)) right top / 50% 100% no-repeat;
+}
+.plane-content { position: relative; transition: opacity 150ms ease-out; }
+.plane-input {
+  width: 100%; height: 38px;
+  background: transparent;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  font-size: 14px; color: #f5f5f5;
+  outline: none;
+  transition: border-color 150ms ease-out;
+}
+.plane-input::placeholder { color: #5a5a5f; }
+.plane-input:focus { border-bottom-color: rgba(255, 166, 43, 0.75); }
+.plane-send {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  height: 40px; padding: 0 16px; flex: none;
+  border-radius: 10px;
+  font-size: 13px; font-weight: 500; color: #f5f5f5;
+  background: linear-gradient(180deg, #232326, #19191b);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-top-color: rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 8px 18px rgba(0, 0, 0, 0.35);
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms ease-out;
+}
+.plane-send svg { transition: transform 250ms cubic-bezier(0.34, 1.36, 0.64, 1); }
+.plane-send:hover { border-color: rgba(255, 166, 43, 0.45); }
+.plane-send:hover svg { transform: translate(3px, -2px) rotate(-8deg); }
+.plane-send:active { transform: translateY(1px); }
+.plane-send:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+/* Folding: contents vanish, then the sheet folds along its creases into a dart. */
+.plane-form[data-stage="folding"] .plane-content,
+.plane-form[data-stage="flying"] .plane-content { opacity: 0; }
+.plane-form[data-stage="folding"] .plane-sheet { animation: plane-fold 900ms cubic-bezier(0.65, 0, 0.35, 1) forwards; }
+.plane-form[data-stage="flying"] .plane-sheet { visibility: hidden; }
+@keyframes plane-fold {
+  0%   { clip-path: polygon(0 0, 50% 0, 100% 0, 100% 100%, 50% 100%, 0 100%); transform: none; background: #151517; }
+  15%  { clip-path: polygon(0 0, 50% 0, 100% 0, 100% 100%, 50% 100%, 0 100%); transform: none; }
+  40%  { clip-path: polygon(0 50%, 50% 0, 100% 50%, 100% 100%, 50% 100%, 0 100%); background: linear-gradient(90deg, #1c1c1f 50%, #18181a 50%); }
+  70%  { clip-path: polygon(28% 62%, 50% 0, 72% 62%, 66% 100%, 50% 100%, 34% 100%); transform: scale(0.8); background: linear-gradient(90deg, #232327 50%, #1a1a1d 50%); }
+  100% { clip-path: polygon(46% 74%, 50% 0, 54% 74%, 52% 100%, 50% 100%, 48% 100%); transform: rotate(62deg) scale(0.35); background: linear-gradient(90deg, #e5e5e5 50%, #9a9aa0 50%); }
+}
+
+/* Flight: a fixed layer at the sheet's centre; plane and trail share one path. */
+.plane-flight { position: fixed; z-index: 60; width: 0; height: 0; pointer-events: none; }
+.plane-flyer, .plane-trail { position: absolute; animation: plane-fly 1100ms cubic-bezier(0.45, 0, 0.6, 1) forwards; }
+.plane-flyer { left: -24px; top: -18px; }
+.plane-trail { left: -2px; top: -2px; width: 4px; height: 4px; background: #ffa62b; }
+.plane-trail:nth-child(odd) { background: #f5f5f5; }
+@keyframes plane-fly {
+  0%   { transform: translate(0, 0) rotate(0deg) scale(0.7); }
+  25%  { transform: translate(-6vw, 4vh) rotate(-8deg) scale(1); }
+  60%  { transform: translate(30vw, -22vh) rotate(-22deg) scale(1); }
+  100% { transform: translate(75vw, -85vh) rotate(-30deg) scale(0.8); }
+}
+
+.plane-sent { animation: contact-caption 250ms ease-in-out both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .plane-sheet, .plane-flyer, .plane-trail { animation: none !important; }
+}

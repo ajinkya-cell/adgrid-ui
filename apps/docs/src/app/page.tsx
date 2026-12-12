@@ -361,21 +361,6 @@ export default function HomePage() {
                           className="w-9 h-9 rounded-full object-cover bg-white"
                         />
                       </a>
-
-                      {/* Moody */}
-                      <a
-                        href="https://mood-metrics-gilt.vercel.app/"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        title="Moody"
-                        aria-label="Moody"
-                      >
-                        <img
-                          src="/previews/moody.png"
-                          alt="Moody"
-                          className="h-9 object-contain"
-                        />
-                      </a>
                     </div>
                   </div>
                 </div>
@@ -424,7 +409,7 @@ export default function HomePage() {
         <motion.section variants={itemVariants} className="space-y-3 pt-4 pb-6">
           {/* Decorative: the page already has its Void UI heading at the top.
               The detonator sits on the wordmark's row and blows the page into /contact. */}
-          <div className="flex items-center justify-between gap-4">
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
             <HatchedText
               text="Void UI"
               pitch={3}
