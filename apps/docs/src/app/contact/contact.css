@@ -324,7 +324,18 @@
   .cart { transition: none; }
 }
 
-/* ── Paper plane message ─────────────────────────────────────────── */
+/* ── Paper plane message ───────────────────────────────────────────
+   Motion follows the transitions.dev tokens: quiet 200ms exit for the
+   writing (18), a smooth-out fold, a 250ms blur cross-fade from dart to
+   plane (09, icon swap), 400ms smooth-out height change (01, card resize). */
+.plane-box {
+  --pp-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+  --pp-fold: cubic-bezier(0.65, 0, 0.35, 1);
+  position: relative;
+  transition: height 400ms var(--pp-smooth);
+}
+.plane-box[style*="height"] { overflow: hidden; }
+
 .plane-sheet {
   position: relative;
   border-radius: 4px;
@@ -335,8 +346,7 @@
   clip-path: polygon(0 0, 50% 0, 100% 0, 100% 100%, 50% 100%, 0 100%);
   transform-origin: 50% 45%;
 }
-/* The fold lines, faintly printed from the start: centre crease and the two
-   corner folds of a dart. */
+/* Fold lines printed faintly from the start: centre crease and the two corner folds. */
 .plane-creases {
   position: absolute; inset: 0; pointer-events: none;
   background:
@@ -344,7 +354,14 @@
     linear-gradient(to bottom right, transparent calc(50% - 0.5px), rgba(255, 255, 255, 0.035) calc(50% - 0.5px) calc(50% + 0.5px), transparent calc(50% + 0.5px)) left top / 50% 100% no-repeat,
     linear-gradient(to bottom left, transparent calc(50% - 0.5px), rgba(255, 255, 255, 0.035) calc(50% - 0.5px) calc(50% + 0.5px), transparent calc(50% + 0.5px)) right top / 50% 100% no-repeat;
 }
-.plane-content { position: relative; transition: opacity 150ms ease-out; }
+/* Light and shade on the two halves: they fade in as the sheet folds, so the
+   faces read as paper catching light instead of a colour jump. */
+.plane-shade { position: absolute; top: 0; bottom: 0; width: 50%; pointer-events: none; opacity: 0; }
+.plane-shade--l { left: 0; background: linear-gradient(90deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.16)); }
+.plane-shade--r { right: 0; background: linear-gradient(90deg, rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0.1)); }
+
+.plane-content { position: relative; transition: opacity 200ms ease; }
+.plane-honeypot { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
 .plane-input {
   width: 100%; height: 38px;
   background: transparent;
@@ -364,7 +381,7 @@
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-top-color: rgba(255, 255, 255, 0.16);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 8px 18px rgba(0, 0, 0, 0.35);
-  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms ease-out;
+  transition: transform 150ms var(--pp-smooth), border-color 150ms ease-out;
 }
 .plane-send svg { transition: transform 250ms cubic-bezier(0.34, 1.36, 0.64, 1); }
 .plane-send:hover { border-color: rgba(255, 166, 43, 0.45); }
@@ -372,34 +389,36 @@
 .plane-send:active { transform: translateY(1px); }
 .plane-send:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 
-/* Folding: contents vanish, then the sheet folds along its creases into a dart. */
-.plane-form[data-stage="folding"] .plane-content,
-.plane-form[data-stage="flying"] .plane-content { opacity: 0; }
-.plane-form[data-stage="folding"] .plane-sheet { animation: plane-fold 900ms cubic-bezier(0.65, 0, 0.35, 1) forwards; }
-.plane-form[data-stage="flying"] .plane-sheet { visibility: hidden; }
+/* 1 · clearing: the writing fades, nothing else moves. */
+.plane-form:not([data-stage="writing"]) .plane-content { opacity: 0; }
+
+/* 2 · folding: three creases, each eased in and out like a real fold. Only
+   clip-path, transform and the shade layers' opacity animate. */
+.plane-form[data-stage="folding"] .plane-sheet,
+.plane-form[data-stage="flying"] .plane-sheet { animation: plane-fold 900ms forwards; }
+.plane-form[data-stage="folding"] .plane-shade,
+.plane-form[data-stage="flying"] .plane-shade { animation: plane-shade 900ms var(--pp-fold) forwards; }
 @keyframes plane-fold {
-  0%   { clip-path: polygon(0 0, 50% 0, 100% 0, 100% 100%, 50% 100%, 0 100%); transform: none; background: #151517; }
-  15%  { clip-path: polygon(0 0, 50% 0, 100% 0, 100% 100%, 50% 100%, 0 100%); transform: none; }
-  40%  { clip-path: polygon(0 50%, 50% 0, 100% 50%, 100% 100%, 50% 100%, 0 100%); background: linear-gradient(90deg, #1c1c1f 50%, #18181a 50%); }
-  70%  { clip-path: polygon(28% 62%, 50% 0, 72% 62%, 66% 100%, 50% 100%, 34% 100%); transform: scale(0.8); background: linear-gradient(90deg, #232327 50%, #1a1a1d 50%); }
-  100% { clip-path: polygon(46% 74%, 50% 0, 54% 74%, 52% 100%, 50% 100%, 48% 100%); transform: rotate(62deg) scale(0.35); background: linear-gradient(90deg, #e5e5e5 50%, #9a9aa0 50%); }
+  0%   { clip-path: polygon(0 0, 50% 0, 100% 0, 100% 100%, 50% 100%, 0 100%); transform: none; animation-timing-function: var(--pp-fold); }
+  34%  { clip-path: polygon(0 46%, 50% 0, 100% 46%, 100% 100%, 50% 100%, 0 100%); transform: scale(0.96); animation-timing-function: var(--pp-fold); }
+  67%  { clip-path: polygon(27% 60%, 50% 0, 73% 60%, 66% 100%, 50% 100%, 34% 100%); transform: scale(0.82); animation-timing-function: var(--pp-fold); }
+  100% { clip-path: polygon(45% 72%, 50% 0, 55% 72%, 52% 100%, 50% 100%, 48% 100%); transform: rotate(68deg) scale(0.34); }
 }
+@keyframes plane-shade { 0%, 20% { opacity: 0; } 100% { opacity: 1; } }
 
-/* Flight: a fixed layer at the sheet's centre; plane and trail share one path. */
-.plane-flight { position: fixed; z-index: 60; width: 0; height: 0; pointer-events: none; }
-.plane-flyer, .plane-trail { position: absolute; animation: plane-fly 1100ms cubic-bezier(0.45, 0, 0.6, 1) forwards; }
-.plane-flyer { left: -24px; top: -18px; }
-.plane-trail { left: -2px; top: -2px; width: 4px; height: 4px; background: #ffa62b; }
-.plane-trail:nth-child(odd) { background: #f5f5f5; }
-@keyframes plane-fly {
-  0%   { transform: translate(0, 0) rotate(0deg) scale(0.7); }
-  25%  { transform: translate(-6vw, 4vh) rotate(-8deg) scale(1); }
-  60%  { transform: translate(30vw, -22vh) rotate(-22deg) scale(1); }
-  100% { transform: translate(75vw, -85vh) rotate(-30deg) scale(0.8); }
+/* 3 · flying: the real folded paper leaves. No swap, no curve: a short
+   pull-back, then a straight shot along its nose (the dart points ~22°
+   above horizontal after its 68° turn), speeding up and fading at the end. */
+.contact-page { overflow-x: clip; }
+.plane-form[data-stage="flying"] { animation: plane-launch 820ms forwards; }
+@keyframes plane-launch {
+  0%   { transform: translate(0, 0); opacity: 1; animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
+  18%  { transform: translate(-14px, 5.6px); opacity: 1; animation-timing-function: cubic-bezier(0.55, 0, 0.9, 0.35); }
+  75%  { opacity: 1; }
+  100% { transform: translate(80vw, -32vw); opacity: 0; }
 }
-
-.plane-sent { animation: contact-caption 250ms ease-in-out both; }
 
 @media (prefers-reduced-motion: reduce) {
-  .plane-sheet, .plane-flyer, .plane-trail { animation: none !important; }
+  .plane-box { transition: none; }
+  .plane-form, .plane-sheet, .plane-shade { animation: none !important; transition: none !important; }
 }

@@ -22,25 +22,44 @@ export function InspirationMarquee() {
       <p id="inspired-by" className="px-1 font-geist-pixel text-[11px] uppercase tracking-[0.14em] text-neutral-500">
         People who made me do this
       </p>
-      <div className="contact-marquee" onMouseLeave={() => setActive(null)}>
+      <div
+        className="contact-marquee"
+        // Keep the drift speed steady however many names there are (~5s per name).
+        style={{ ["--marquee-dur" as string]: `${people.length * 5}s` }}
+        onMouseLeave={() => setActive(null)}
+      >
         {/* Two identical tracks side by side make the loop seamless; the second is hidden from AT. */}
         {[0, 1].map((copy) => (
           <ul key={copy} className="contact-marquee-track" aria-hidden={copy === 1 || undefined}>
             {people.map((p) => (
               <li key={p.name}>
-                <a
-                  href={p.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  tabIndex={copy === 1 ? -1 : undefined}
-                  className="contact-chip"
-                  onMouseEnter={() => setActive(p)}
-                  onFocus={() => setActive(p)}
-                  onBlur={() => setActive(null)}
-                >
-                  <span className="contact-chip-pixel" aria-hidden="true" />
-                  {p.name}
-                </a>
+                {p.href ? (
+                  <a
+                    href={p.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    tabIndex={copy === 1 ? -1 : undefined}
+                    className="contact-chip"
+                    onMouseEnter={() => setActive(p)}
+                    onFocus={() => setActive(p)}
+                    onBlur={() => setActive(null)}
+                  >
+                    <span className="contact-chip-pixel" aria-hidden="true" />
+                    {p.name}
+                  </a>
+                ) : (
+                  // No link yet: same chip, focusable so keyboard users still get the note.
+                  <span
+                    tabIndex={copy === 1 ? -1 : 0}
+                    className="contact-chip"
+                    onMouseEnter={() => setActive(p)}
+                    onFocus={() => setActive(p)}
+                    onBlur={() => setActive(null)}
+                  >
+                    <span className="contact-chip-pixel" aria-hidden="true" />
+                    {p.name}
+                  </span>
+                )}
               </li>
             ))}
           </ul>

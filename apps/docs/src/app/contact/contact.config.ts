@@ -19,14 +19,27 @@ export const CONTACT = {
   },
   portfolio: "https://www.ajinkya.org/",
   // The top marquee. PLACEHOLDERS: swap in the people who actually inspired you.
+  // href "" means no link yet; the chip still shows, just not clickable.
   inspirations: [
+    { name: "Harkirat Singh", note: "started the 100xDevs cohort", href: "https://100xdevs.com" },
+    { name: "Manu Arora", note: "Aceternity UI", href: "https://ui.aceternity.com" },
+    { name: "Guri", note: "Skiper UI", href: "https://skiper-ui.com" },
+    { name: "Dillion Verma", note: "Magic UI", href: "https://magicui.design" },
+    { name: "shadcn", note: "shadcn/ui, copy-paste components", href: "https://ui.shadcn.com" },
+    { name: "Benji Taylor", note: "interfaces with soul", href: "https://benji.org" },
+    { name: "Nitish Khagwal", note: "design craft", href: "" },
+    { name: "Henry Heffernan", note: "the portfolio inside a computer", href: "https://henryheffernan.com" },
     { name: "Rauno Freiberg", note: "interaction craft", href: "https://rauno.me" },
-    { name: "Emil Kowalski", note: "animations that feel right", href: "https://emilkowal.ski" },
+    { name: "Emil Kowalski", note: "Sonner and Vaul", href: "https://emilkowal.ski" },
+    { name: "Paco Coursey", note: "cmdk", href: "https://paco.me" },
+    { name: "Pedro Duarte", note: "Radix UI", href: "https://www.radix-ui.com" },
     { name: "Jakub Antalík", note: "transitions.dev", href: "https://transitions.dev" },
-    { name: "Paco Coursey", note: "cmdk, quiet details", href: "https://paco.me" },
+    { name: "David Haz", note: "React Bits", href: "https://reactbits.dev" },
+    { name: "Hayden Bleasel", note: "Kibo UI", href: "https://www.kibo-ui.com" },
+    { name: "Julien Thibeaut", note: "Motion Primitives", href: "https://motion-primitives.com" },
+    { name: "Pasquale Vitiello", note: "Origin UI", href: "https://originui.com" },
     { name: "Josh W. Comeau", note: "CSS, explained", href: "https://www.joshwcomeau.com" },
     { name: "Bruno Simon", note: "the web as a playground", href: "https://bruno-simon.com" },
-    { name: "shadcn", note: "copy-paste components", href: "https://ui.shadcn.com" },
   ],
   // "Built with": cartridges in a slot. tag is the sticker, use is the caption.
   stack: [

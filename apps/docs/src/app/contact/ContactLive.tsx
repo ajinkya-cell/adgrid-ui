@@ -4,10 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import { CONTACT } from "./contact.config";
 
 /* ── Local sky ─────────────────────────────────────────────────────
-   My city's sky right now as a small pixel painting: a 16-colour palette,
-   ordered dithering, a far ridge and a near skyline, and a bay that mirrors
-   the sky with broken shimmer lines. The sun or moon rides its arc by the
-   real local time; windows light up after dark; a shooting star now and then. */
+   My city's sky right now as a small pixel painting: flat colour bands, a far
+   ridge, a skyline, and a street below it with lamps and cars driving left to
+   right. The sun or moon rides its arc by the real local time; windows,
+   lamps and headlights come on after dark; a shooting star now and then. */
 
 // Rough guesses by local hour. Tweak freely.
 const DOING: { from: number; text: string }[] = [
@@ -24,7 +24,7 @@ const DOING: { from: number; text: string }[] = [
 // gradients and hand-placed shapes, the way pixel artists keep a scene clean.
 const W = 264;
 const H = 104;
-const HORIZON = 70; // shoreline; the bay is below
+const HORIZON = 70; // street level; the road is below
 
 type RGB = number[];
 const hex = (h: string): RGB => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
@@ -80,6 +80,53 @@ const CLOUDS = Array.from({ length: 4 }, (_, i) => {
   const puffs = Array.from({ length: 4 }, (_, j) => ({ dx: j * 6 + Math.floor(rnd() * 3), r: 3 + Math.floor(rnd() * 3) }));
   return { x: rnd() * W, y: 12 + i * 10 + Math.floor(rnd() * 4), puffs, speed: 1.2 + rnd() * 1.2 };
 });
+
+// Traffic: lane 0 is the far lane, lane 1 the near one; everything drives right.
+type Vehicle = { lane: 0 | 1; kind: "car" | "van" | "bus"; len: number; speed: number; offset: number; color: RGB };
+const CARS: Vehicle[] = [
+  { lane: 0, kind: "car", len: 18, speed: 22, offset: 0, color: hex("#e2543c") },
+  { lane: 0, kind: "van", len: 22, speed: 18, offset: 150, color: hex("#e8e4d8") },
+  { lane: 1, kind: "car", len: 19, speed: 34, offset: 40, color: hex("#3d7fd6") },
+  { lane: 1, kind: "bus", len: 34, speed: 26, offset: 210, color: hex("#f2b233") },
+  { lane: 1, kind: "car", len: 18, speed: 30, offset: 330, color: hex("#5fbf8f") },
+];
+
+type Put = (x: number, y: number, c: RGB) => void;
+function drawVehicle(put: Put, x: number, base: number, v: Vehicle, lamp: boolean, road: RGB) {
+  const L = v.len;
+  const body = v.color;
+  const shade = lerp(body, hex("#000000"), 0.35);
+  const glass = lamp ? hex("#ffe6a8") : hex("#9cc8ee");
+  const dark = hex("#101016");
+  const tall = v.kind === "bus" ? 9 : v.kind === "van" ? 7 : 6;
+  // Body rows, bottom-up: base-1 .. base-tall.
+  for (let r = 1; r <= tall; r++) {
+    const y = base - r;
+    let from = x, to = x + L - 1;
+    if (v.kind === "car") {
+      if (r >= 4) { from = x + 4; to = x + L - 6; } // cabin
+      if (r === 3) { from = x + 1; to = x + L - 1; }
+    } else if (v.kind === "van" && r >= 5) {
+      from = x + 1; to = x + L - 5;
+    }
+    for (let px = from; px <= to; px++) put(px, y, r === 1 ? shade : body);
+  }
+  // Windows.
+  const wy0 = v.kind === "bus" ? base - 7 : base - (v.kind === "van" ? 6 : 5);
+  const wy1 = v.kind === "bus" ? base - 5 : wy0;
+  for (let y = wy0; y <= wy1; y++)
+    for (let px = x + (v.kind === "car" ? 5 : 2); px <= x + L - (v.kind === "car" ? 7 : 6); px++)
+      if (v.kind === "car" ? px !== x + Math.floor(L / 2) - 1 : (px - x) % 5 !== 1) put(px, y, glass);
+  // Wheels.
+  for (const wx of [x + 3, x + L - 6]) { put(wx, base, dark); put(wx + 1, base, dark); put(wx + 2, base, dark); put(wx + 1, base - 1, dark); }
+  // Lights: head at the front (right), tail at the back.
+  put(x + L - 1, base - 2, lamp ? hex("#fff4c8") : hex("#ffe08a"));
+  put(x, base - 2, lamp ? hex("#ff3b30") : hex("#b8342a"));
+  if (lamp)
+    for (let i = 1; i <= 12; i++)
+      for (let dy = -1; dy <= 1; dy++)
+        if ((i + dy) % 2 === 0 || i < 5) put(x + L - 1 + i, base - 2 + dy + (i > 6 && dy === 1 ? 1 : 0), lerp(road, hex("#fff0b8"), 0.55 - i * 0.035));
+}
 
 function localHour(now: Date) {
   const parts = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "numeric", hourCycle: "h23", timeZone: CONTACT.timezone }).formatToParts(now);
@@ -196,32 +243,43 @@ function drawSky(ctx: CanvasRenderingContext2D, img: ImageData, h: number, time:
     }
   }
 
-  // The bay: flat water in two bands, the skyline mirrored and squashed with a
-  // gentle per-row sway, and a clean column of glints under the sun or moon.
-  const waterTop = lerp(horizon, zenith, 0.55);
-  const waterDeep = lerp(zenith, hex("#05050c"), 0.45);
+  // The street: a sidewalk with lamps, two lanes with a dashed centre line,
+  // and pixel cars driving left to right. After dark the lamps light pools on
+  // the pavement and the cars run headlights and red tail lights.
+  const lamp = night > 0.35;
+  const walk = lerp(lerp(hex("#3a3a44"), horizon, 0.18), hex("#0a0a12"), night * 0.55);
+  const curb = lerp(walk, hex("#000000"), 0.35);
+  const asphalt = lerp(lerp(hex("#26262e"), zenith, 0.12), hex("#07070c"), night * 0.6);
+  const asphaltDark = lerp(asphalt, hex("#000000"), 0.18);
+  const ROAD_TOP = HORIZON + 4;
+  const ROAD_BOTTOM = H - 4;
   for (let y = HORIZON; y < H; y++) {
-    const k = (y - HORIZON) / (H - HORIZON);
-    const row = lerp(waterTop, waterDeep, Math.floor(k * 4) / 3);
-    for (let x = 0; x < W; x++) put(x, y, row);
+    const c = y < HORIZON + 3 ? walk : y === HORIZON + 3 ? curb : y >= ROAD_BOTTOM + 1 ? walk : y === ROAD_BOTTOM ? curb : (y - ROAD_TOP) % 9 === 0 ? asphaltDark : asphalt;
+    for (let x = 0; x < W; x++) put(x, y, c);
   }
-  const refl = lerp(ink, waterDeep, 0.35);
-  for (let y = HORIZON; y < H; y++) {
-    const srcY = HORIZON - 1 - Math.floor((y - HORIZON) * 1.6);
-    if (srcY < HORIZON - 44) break;
-    if ((y - HORIZON) % 3 === 2) continue; // gaps read as ripples
-    const sway = Math.round(Math.sin(y * 0.9 + time * 1.4));
-    for (const tw of TOWERS) {
-      if (srcY < HORIZON - tw.h) continue;
-      for (let x = tw.x; x < tw.x + tw.w; x++) put(x + sway, y, refl);
-    }
+  // Centre line: dashes.
+  const mid = Math.round((ROAD_TOP + ROAD_BOTTOM) / 2);
+  const dash = lerp(hex("#e8d9a0"), asphalt, night * 0.35);
+  for (let x = 0; x < W; x++) if (x % 14 < 8) put(x, mid, dash);
+
+  // Street lamps on the far sidewalk, in front of the skyline.
+  const pole = lerp(ink, walk, 0.25);
+  for (let lx = 22; lx < W; lx += 48) {
+    for (let y = HORIZON - 14; y < HORIZON + 2; y++) put(lx, y, pole);
+    put(lx + 1, HORIZON - 14, pole); put(lx + 2, HORIZON - 14, pole);
+    const bulb = lamp ? hex("#ffe2a0") : lerp(pole, hex("#c8c8d0"), 0.4);
+    put(lx + 2, HORIZON - 13, bulb); put(lx + 3, HORIZON - 13, bulb);
+    if (lamp)
+      for (let y = HORIZON; y < HORIZON + 3; y++)
+        for (let x = lx - 6; x <= lx + 9; x++) if ((x + y) % 2 === 0 || Math.abs(x - lx - 2) < 4) put(x, y, lerp(walk, hex("#ffd890"), 0.35));
   }
-  for (let y = HORIZON + 2; y < H - 1; y += 3) {
-    const k = (y - HORIZON) / (H - HORIZON);
-    const half = Math.round(3 + k * 9 + Math.sin(time * 2 + y) * 2);
-    const off = Math.round(Math.sin(time * 1.3 + y * 0.7) * 2);
-    const c = lerp(glow, waterTop, 0.25 + k * 0.4);
-    for (let x = -half; x <= half; x++) if ((x + y) % 7 !== 0) put(cx + x + off, y, c);
+
+  // Traffic.
+  for (const car of CARS) {
+    const span = W + car.len + 30;
+    const x0 = Math.floor(((car.offset + time * car.speed) % span) - car.len - 10);
+    const base = car.lane === 0 ? mid - 2 : ROAD_BOTTOM - 2; // y of the wheel row
+    drawVehicle(put, x0, base, car, lamp, asphalt);
   }
 
   ctx.putImageData(img, 0, 0);
