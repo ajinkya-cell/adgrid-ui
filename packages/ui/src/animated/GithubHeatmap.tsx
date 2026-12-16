@@ -413,32 +413,38 @@ export function GithubHeatmap({
 
       {/* Header & User Profile Bar */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-white/10 relative z-10">
-        <div className="flex items-center gap-3">
-          <div className="relative">
-            <img
-              src={`https://github.com/${username}.png`}
-              alt={username}
-              className="w-12 h-12 rounded-full ring-2 ring-white/20 object-cover bg-neutral-800 shadow-[0_4px_10px_rgba(0,0,0,0.5)]"
-              onError={(e) => {
-                (e.target as HTMLElement).style.display = "none";
-              }}
-            />
-            <div className="absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-emerald-500 border-2 border-neutral-950 flex items-center justify-center">
-              <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
-            </div>
-          </div>
-          <div>
-            <h2 className="text-xl font-bold tracking-tight text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">
+        <div className="flex min-w-0 items-center gap-3.5">
+          {/* Raised ring: lit from the top, a soft drop below, the photo set into it. */}
+          <span className="relative flex size-11 shrink-0 rounded-full bg-gradient-to-b from-white/[0.16] via-white/[0.05] to-white/[0.02] p-[2px] shadow-[0_8px_18px_-6px_rgba(0,0,0,0.9),0_2px_4px_-1px_rgba(0,0,0,0.6)]">
+            <span className="relative flex size-full items-center justify-center overflow-hidden rounded-full bg-[#0a0a0b] shadow-[inset_0_1px_3px_rgba(0,0,0,0.9)]">
+              {/* The initial sits underneath; it shows if the photo fails to load. */}
+              <span aria-hidden="true" className="text-sm font-medium text-neutral-400 uppercase">{username.charAt(0)}</span>
+              <img
+                src={`https://github.com/${username}.png`}
+                alt=""
+                className="absolute inset-0 h-full w-full object-cover"
+                onError={(e) => {
+                  (e.target as HTMLElement).style.display = "none";
+                }}
+              />
+            </span>
+          </span>
+          <div className="min-w-0">
+            <h2 className="truncate text-[15px] font-medium leading-tight tracking-[-0.01em] text-neutral-100 [text-shadow:0_1px_0_rgba(0,0,0,0.6)]">
               @{username}
             </h2>
-            <p className="text-xs text-neutral-400">
-              {loading
-                ? "Loading contributions..."
-                : loadError
-                  ? "Contribution activity"
-                  : `${stats.total.toLocaleString()} ${stats.total === 1 ? "contribution" : "contributions"} ${
-                      selectedYear === "last-year" ? "in the last year" : `in ${selectedYear}`
-                    }`}
+            <p className="mt-1 truncate text-xs text-neutral-500" aria-live="polite">
+              {loading ? (
+                "Loading contributions…"
+              ) : loadError ? (
+                "Contribution activity"
+              ) : (
+                <>
+                  <span className="font-medium text-neutral-300 tabular-nums">{stats.total.toLocaleString()}</span>{" "}
+                  {stats.total === 1 ? "contribution" : "contributions"}{" "}
+                  {selectedYear === "last-year" ? "in the last year" : `in ${selectedYear}`}
+                </>
+              )}
             </p>
           </div>
         </div>
@@ -820,36 +826,46 @@ function MachinedHeatmap({
       {/* Prismatic edge */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-[1.5px] rounded-t-2xl"
+        className="pointer-events-none absolute inset-x-8 top-0 h-px"
         style={{
           background:
-            "linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.18) 25%, rgba(255,255,255,0.32) 50%, rgba(255,255,255,0.18) 75%, transparent 100%)",
+            "linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.14) 30%, rgba(255,255,255,0.26) 50%, rgba(255,255,255,0.14) 70%, transparent 100%)",
         }}
       />
 
-      {/* Header: avatar socket, handle, year picker */}
+      {/* Header: avatar, handle, year picker */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex min-w-0 items-center gap-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/[0.06] bg-[#070707] p-[3px] shadow-[inset_0_1.5px_3px_rgba(0,0,0,0.85),0_1px_0_rgba(255,255,255,0.05)]">
-            {avatarFailed ? (
-              <span className="text-sm font-medium text-neutral-400 uppercase">{username.charAt(0)}</span>
-            ) : (
-              <img
-                src={`https://github.com/${username}.png`}
-                alt=""
-                className="h-full w-full rounded-full object-cover"
-                onError={() => setAvatarFailed(true)}
-              />
-            )}
+        <div className="flex min-w-0 items-center gap-3.5">
+          {/* Raised ring: lit from the top, a soft drop below, the photo set into it. */}
+          <span className="relative flex size-11 shrink-0 rounded-full bg-gradient-to-b from-white/[0.16] via-white/[0.05] to-white/[0.02] p-[2px] shadow-[0_8px_18px_-6px_rgba(0,0,0,0.9),0_2px_4px_-1px_rgba(0,0,0,0.6)]">
+            <span className="flex size-full items-center justify-center overflow-hidden rounded-full bg-[#0a0a0b] shadow-[inset_0_1px_3px_rgba(0,0,0,0.9)]">
+              {avatarFailed ? (
+                <span className="text-sm font-medium text-neutral-400 uppercase">{username.charAt(0)}</span>
+              ) : (
+                <img
+                  src={`https://github.com/${username}.png`}
+                  alt=""
+                  className="h-full w-full object-cover"
+                  onError={() => setAvatarFailed(true)}
+                />
+              )}
+            </span>
           </span>
           <div className="min-w-0">
-            <div className="truncate text-sm font-medium tracking-tight text-neutral-100">@{username}</div>
-            <div className="truncate text-xs text-neutral-500" aria-live="polite">
-              {loading
-                ? "Loading contributions…"
-                : loadError
-                  ? "GitHub contributions"
-                  : `${stats.total.toLocaleString()} ${stats.total === 1 ? "contribution" : "contributions"} ${period}`}
+            <div className="truncate text-[15px] font-medium leading-tight tracking-[-0.01em] text-neutral-100 [text-shadow:0_1px_0_rgba(0,0,0,0.6)]">
+              @{username}
+            </div>
+            <div className="mt-1 truncate text-xs text-neutral-500" aria-live="polite">
+              {loading ? (
+                "Loading contributions…"
+              ) : loadError ? (
+                "GitHub contributions"
+              ) : (
+                <>
+                  <span className="font-medium text-neutral-300 tabular-nums">{stats.total.toLocaleString()}</span>{" "}
+                  {stats.total === 1 ? "contribution" : "contributions"} {period}
+                </>
+              )}
             </div>
           </div>
         </div>
