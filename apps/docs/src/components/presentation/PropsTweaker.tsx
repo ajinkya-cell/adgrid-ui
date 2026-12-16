@@ -90,6 +90,55 @@ function PropTextInput({ value, onChange }: { value: string; onChange: (v: strin
   );
 }
 
+// ── Image upload control ─────────────────────────────────────────
+// Reads the file locally into an object URL: nothing is uploaded anywhere, and a
+// same-origin URL lets canvas-based components read its pixels.
+function PropImageUpload({ value, onChange }: { value: string; onChange: (v: string | undefined) => void }) {
+  const [name, setName] = useState<string | null>(null);
+  const pick = (file: File | undefined) => {
+    if (!file || !file.type.startsWith("image/")) return;
+    if (value.startsWith("blob:")) URL.revokeObjectURL(value);
+    setName(file.name);
+    onChange(URL.createObjectURL(file));
+  };
+  const clear = () => {
+    if (value.startsWith("blob:")) URL.revokeObjectURL(value);
+    setName(null);
+    onChange(undefined);
+  };
+  return (
+    <div className="flex items-center gap-2">
+      <label
+        className="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 rounded-lg border border-dashed border-white/10 bg-[#050505] px-2.5 py-2 transition-colors hover:border-white/25 focus-within:border-white/30"
+        onDragOver={(e) => e.preventDefault()}
+        onDrop={(e) => {
+          e.preventDefault();
+          pick(e.dataTransfer.files[0]);
+        }}
+      >
+        {value ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={value} alt="" className="size-7 flex-none rounded object-cover" />
+        ) : (
+          <span className="grid size-7 flex-none place-items-center rounded bg-white/[0.04] text-[15px] text-white/40" aria-hidden="true">+</span>
+        )}
+        <span className="truncate font-sans text-[12px] text-white/60">{value ? name ?? "Image" : "Upload or drop an image"}</span>
+        <input type="file" accept="image/*" className="sr-only" onChange={(e) => pick(e.target.files?.[0])} />
+      </label>
+      {value && (
+        <button
+          type="button"
+          onClick={clear}
+          aria-label="Remove image"
+          className="grid size-8 flex-none place-items-center rounded-lg text-white/40 transition-colors hover:bg-white/[0.05] hover:text-white/80"
+        >
+          <X className="h-3.5 w-3.5" />
+        </button>
+      )}
+    </div>
+  );
+}
+
 // ── Select pill group control ────────────────────────────────────
 function PropSelect({
   value,
@@ -215,7 +264,7 @@ function PropRow({
   onChange: (v: unknown) => void;
 }) {
   // Only render interactive controls in live tweaker
-  if (!["boolean", "number", "string", "select", "color"].includes(def.type)) {
+  if (def.tweakable === false || !["boolean", "number", "string", "select", "color", "image"].includes(def.type)) {
     return null;
   }
 
@@ -248,6 +297,9 @@ function PropRow({
       )}
       {def.type === "string" && (
         <PropTextInput value={String(resolvedValue ?? "")} onChange={handlePropChange} />
+      )}
+      {def.type === "image" && (
+        <PropImageUpload value={typeof resolvedValue === "string" ? resolvedValue : ""} onChange={handlePropChange} />
       )}
       {def.type === "select" && (
         <PropSelect

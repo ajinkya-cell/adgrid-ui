@@ -1779,14 +1779,17 @@ export function PresentationRenderer({
     case "premium-hero":
       return <div className="min-h-dvh w-full bg-white"><PremiumHero /></div>;
     case "dot-matrix": {
+      // An uploaded image shows straight away, unless an animation other
+      // than the default was picked (Reset stores the default too).
+      const pickedAnimation = liveProps.animation && liveProps.animation !== "scroll-text";
       const dotMatrixProps = {
         animation: "scroll-text" as const,
         text: "VOID UI",
         columns: 44,
         rows: 12,
-        color: "#e7e5df",
-        glow: true,
+        colorTo: "#ffa62b",
         ...liveProps,
+        ...(liveProps.image && !pickedAnimation ? { animation: "image" as const } : null),
       };
       return <DotMatrix {...(dotMatrixProps as ComponentProps<typeof DotMatrix>)} />;
     }

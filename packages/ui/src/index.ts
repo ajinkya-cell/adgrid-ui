@@ -87,7 +87,7 @@ export type { ExpandItem, ExpandVariant, ExpandAnimationType, ExpandOnHoverProps
 
 // Dot Matrix LED programmable grid
 export { DotMatrix } from "./matrix/DotMatrix";
-export type { DotMatrixProps } from "./matrix/types";
+export type { DotMatrixProps, DotMatrixAnimation, AnimationPlugin as DotMatrixPlugin } from "./matrix/types";
 
 // backgrounds
 export { PixelMeltBackground } from "./backgrounds/PixelMelt";

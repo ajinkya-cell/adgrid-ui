@@ -1,286 +1,497 @@
 "use client";
 
-import React, { useRef, useEffect, useLayoutEffect, useState } from 'react';
-import { DotMatrixProps, AnimationContext } from './types';
-import { ANIMATION_PLUGINS } from './animations';
-import { useRAF } from './hooks/useRAF';
-import Dot from './Dot';
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import type { AnimationContext, DotMatrixProps } from "./types";
+import { ANIMATION_PLUGINS } from "./animations";
+import { useRAF } from "./hooks/useRAF";
 
-const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
+const useIsoLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
+
+type RGBA = [number, number, number, number];
+
+const PANEL_PAD = 16;
+const PANEL_STYLE: React.CSSProperties = {
+  padding: PANEL_PAD,
+  borderRadius: 24,
+  background: "rgba(10, 10, 10, 0.4)",
+  border: "1px solid #171717",
+  boxShadow: "inset 0 2px 4px rgba(0, 0, 0, 0.35)",
+};
+
+const LABELS: Record<string, string> = {
+  wave: "a diagonal wave",
+  noise: "drifting noise",
+  sparkle: "random sparkles",
+  ripple: "a ripple from the centre",
+  snake: "a wandering snake",
+  rain: "falling rain",
+  clock: "the current time",
+  equalizer: "equalizer bars",
+  audio: "live audio levels",
+  image: "an image",
+};
 
 /**
- * Production-ready programmable LED Dot Matrix component.
- * Renders a CSS Grid of circles that animate at 45 FPS using direct DOM updates
- * inside a requestAnimationFrame loop, completely bypassing React render loops.
- * Pauses rendering automatically when scrolled out of viewport bounds.
+ * LED-style dot matrix drawn on a canvas. Animations write brightness per dot;
+ * this component turns that into dots with shape, colour, gradient, brightness
+ * steps, glow and cursor effects. Pauses while off screen.
  */
 export const DotMatrix: React.FC<DotMatrixProps> = ({
-  rows = 12,
-  columns = 40,
-  dotSize = 16,
-  gap = 6,
-  borderRadius = '50%',
-  color = '#e2f5fd',
-  inactiveColor = '#1e1e24',
-  animation = 'wave',
-  text = 'KINETIC',
-  speed = 1,
-  fps = 45,
-  loop = true,
-  delay = 0,
-  glow = true,
-  blur = 12,
-  noiseScale = 0.15,
-  seed = 42,
+  animation = "wave",
+  text = "VOID UI",
+  messages,
+  image,
+  invertImage = false,
   pattern,
   patternB,
   morphProgress = 0,
+  rows: rowsProp = 12,
+  columns: columnsProp = 40,
+  fit = false,
+  dotSize = 12,
+  gap = 5,
+  shape = "circle",
+  variant = "bare",
+  color = "#e7e5df",
+  colorTo,
+  gradient = "none",
+  inactiveColor,
+  inactiveOpacity = 0.07,
+  levels = 0,
+  glow = true,
+  blur = 10,
+  cursor = "none",
+  cursorRadius = 5,
+  speed = 1,
+  fps = 45,
+  paused = false,
+  delay = 0,
+  loop = true,
+  noiseScale = 0.15,
+  seed = 42,
+  respectReducedMotion = true,
   time: drivenTime,
+  className,
+  style,
+  ariaLabel,
 }) => {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const elementsRef = useRef<HTMLDivElement[]>([]);
-  const lastAnimationRef = useRef<string | null>(null);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const glowRef = useRef<HTMLCanvasElement>(null);
 
-  // Active state checking via Intersection Observer (pauses animations when off-screen)
-  const [isVisible, setIsVisible] = useState(true);
-
-  // High-performance Float32Array cache to completely bypass slow DOM read/get-attribute operations
-  const brightnessCacheRef = useRef<Float32Array | null>(null);
-
+  /* ── Grid size: fixed, or measured from the parent when `fit` ── */
+  const [fitted, setFitted] = useState<{ cols: number; rows: number } | null>(null);
   useEffect(() => {
-    if (!containerRef.current) return;
-    
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        setIsVisible(entry.isIntersecting);
-      },
-      { threshold: 0.05 }
-    );
-
-    observer.observe(containerRef.current);
-    
-    return () => {
-      observer.disconnect();
-    };
-  }, []);
-
-  // Dynamic overrides for grid layout sizing
-  const displayRows = animation === 'clock' ? Math.max(rows, 9) : rows;
-  const displayCols = animation === 'clock' ? Math.max(columns, 48) : columns;
-
-  // Persistent plugin state option registers
-  const pluginStateRef = useRef<Record<string, any>>({});
-
-  // Web Audio Context state references
-  const audioContextRef = useRef<AudioContext | null>(null);
-  const audioAnalyserRef = useRef<AnalyserNode | null>(null);
-  const audioStreamRef = useRef<MediaStream | null>(null);
-
-  const cleanupAudio = () => {
-    if (audioStreamRef.current) {
-      audioStreamRef.current.getTracks().forEach((track) => track.stop());
-      audioStreamRef.current = null;
-    }
-    if (audioContextRef.current) {
-      if (audioContextRef.current.state !== 'closed') {
-        audioContextRef.current.close().catch(() => {});
-      }
-      audioContextRef.current = null;
-    }
-    audioAnalyserRef.current = null;
-  };
-
-  useEffect(() => {
-    if (animation !== 'audio') {
-      cleanupAudio();
+    if (!fit) {
+      setFitted(null);
       return;
     }
+    const el = wrapRef.current?.parentElement;
+    if (!el) return;
+    const pad = variant === "panel" ? PANEL_PAD * 2 + 2 : 0;
+    const measure = () => {
+      const w = el.clientWidth - pad;
+      const h = el.clientHeight - pad;
+      const step = dotSize + gap;
+      const cols = Math.max(1, Math.floor((w + gap) / step));
+      const rows = h >= dotSize ? Math.max(1, Math.floor((h + gap) / step)) : rowsProp;
+      setFitted((prev) => (prev && prev.cols === cols && prev.rows === rows ? prev : { cols, rows }));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [fit, dotSize, gap, rowsProp, variant]);
 
-    let active = true;
+  const cols = fitted?.cols ?? columnsProp;
+  const rows = fitted?.rows ?? rowsProp;
+  const count = cols * rows;
+  const width = cols * dotSize + (cols - 1) * gap;
+  const height = rows * dotSize + (rows - 1) * gap;
+  const msgs = messages && messages.length ? messages : [text];
 
-    async function initAudioDevice() {
-      try {
-        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-          throw new Error('getUserMedia not supported in this browser.');
-        }
+  /* ── Visibility and reduced motion ── */
+  const [visible, setVisible] = useState(true);
+  useEffect(() => {
+    const el = wrapRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => setVisible(e.isIntersecting), { threshold: 0.01 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
 
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        if (!active) {
-          stream.getTracks().forEach((track) => track.stop());
-          return;
-        }
-
-        audioStreamRef.current = stream;
-        const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
-        const ctx = new AudioContextClass();
-        const source = ctx.createMediaStreamSource(stream);
-        const analyser = ctx.createAnalyser();
-        
-        analyser.fftSize = 64;
-        source.connect(analyser);
-        
-        audioContextRef.current = ctx;
-        audioAnalyserRef.current = analyser;
-      } catch (err) {
-        console.warn('Audio input blocked or unavailable. Equalizer fallback activated.', err);
-      }
+  const [reduced, setReduced] = useState(false);
+  useEffect(() => {
+    if (!respectReducedMotion) {
+      setReduced(false);
+      return;
     }
+    const mq = matchMedia("(prefers-reduced-motion: reduce)");
+    const on = () => setReduced(mq.matches);
+    on();
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, [respectReducedMotion]);
 
-    initAudioDevice();
-
+  /* ── Audio input (audio mode only) ── */
+  const analyserRef = useRef<AnalyserNode | null>(null);
+  useEffect(() => {
+    if (animation !== "audio") return;
+    let alive = true;
+    let stream: MediaStream | null = null;
+    let ac: AudioContext | null = null;
+    (async () => {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        if (!alive) return stream.getTracks().forEach((t) => t.stop());
+        const AC = window.AudioContext || (window as any).webkitAudioContext;
+        ac = new AC();
+        const an = ac.createAnalyser();
+        an.fftSize = 64;
+        ac.createMediaStreamSource(stream).connect(an);
+        analyserRef.current = an;
+      } catch (err) {
+        console.warn("DotMatrix: microphone unavailable, showing the equalizer instead.", err);
+      }
+    })();
     return () => {
-      active = false;
-      cleanupAudio();
+      alive = false;
+      stream?.getTracks().forEach((t) => t.stop());
+      if (ac && ac.state !== "closed") ac.close().catch(() => {});
+      analyserRef.current = null;
     };
   }, [animation]);
 
+  /* ── Image sampling (image mode) ── */
+  const imageGridRef = useRef<Float32Array | null>(null);
   useEffect(() => {
-    return () => {
-      cleanupAudio();
+    imageGridRef.current = null;
+    if (animation !== "image" || !image) return;
+    let alive = true;
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      if (!alive) return;
+      const c = document.createElement("canvas");
+      c.width = cols;
+      c.height = rows;
+      const g = c.getContext("2d", { willReadFrequently: true });
+      if (!g) return;
+      // Cover: crop the image to the grid's aspect, then sample one pixel per dot.
+      const s = Math.max(cols / img.width, rows / img.height);
+      const w = img.width * s, h = img.height * s;
+      g.drawImage(img, (cols - w) / 2, (rows - h) / 2, w, h);
+      try {
+        const d = g.getImageData(0, 0, cols, rows).data;
+        const out = new Float32Array(cols * rows);
+        for (let i = 0; i < out.length; i++) {
+          const a = d[i * 4 + 3] / 255;
+          const l = ((0.2126 * d[i * 4] + 0.7152 * d[i * 4 + 1] + 0.0722 * d[i * 4 + 2]) / 255) * a;
+          out[i] = invertImage ? (1 - l) * a : l;
+        }
+        imageGridRef.current = out;
+      } catch (err) {
+        console.warn("DotMatrix: the image can't be read (it needs CORS headers).", err);
+      }
     };
-  }, []);
+    img.src = image;
+    return () => {
+      alive = false;
+    };
+  }, [animation, image, invertImage, cols, rows]);
 
-  // One frame of the animation engine, shared by the internal loop and a driven `time`
-  const renderFrame = (time: number, deltaTime: number) => {
-    const elements = elementsRef.current;
-    const totalDots = displayRows * displayCols;
-    if (!elements || elements.length < totalDots) return;
+  /* ── Pointer ── */
+  const pointer = useRef({ x: 0, y: 0, inside: false, strength: 0 });
+  useEffect(() => {
+    const el = canvasRef.current;
+    if (!el || cursor === "none" || reduced) return;
+    const move = (e: PointerEvent) => {
+      const r = el.getBoundingClientRect();
+      // Account for CSS scaling of the canvas (e.g. a scaled preview).
+      pointer.current.x = ((e.clientX - r.left) / r.width) * width;
+      pointer.current.y = ((e.clientY - r.top) / r.height) * height;
+      pointer.current.inside = true;
+    };
+    const leave = () => (pointer.current.inside = false);
+    el.addEventListener("pointermove", move, { passive: true });
+    el.addEventListener("pointerleave", leave, { passive: true });
+    return () => {
+      el.removeEventListener("pointermove", move);
+      el.removeEventListener("pointerleave", leave);
+      pointer.current.inside = false;
+    };
+  }, [cursor, reduced, width, height]);
 
-    const activePlugin = ANIMATION_PLUGINS[animation];
+  /* ── Engine state ── */
+  const brightnessRef = useRef<Float32Array>(new Float32Array(0));
+  const pluginState = useRef<Record<string, any>>({});
+  const pluginKey = useRef("");
+  const animTime = useRef(0);
+  const colorCache = useRef(new Map<string, RGBA>());
 
-    // Initialize or scale cache to match grid size
-    if (!brightnessCacheRef.current || brightnessCacheRef.current.length !== totalDots) {
-      brightnessCacheRef.current = new Float32Array(totalDots);
+  const parse = (g: CanvasRenderingContext2D, css: string): RGBA => {
+    const hit = colorCache.current.get(css);
+    if (hit) return hit;
+    // Let the canvas normalise any CSS colour, then read it back.
+    g.fillStyle = "#000";
+    g.fillStyle = css;
+    const v = String(g.fillStyle);
+    let out: RGBA = [0, 0, 0, 1];
+    if (v.startsWith("#")) out = [parseInt(v.slice(1, 3), 16), parseInt(v.slice(3, 5), 16), parseInt(v.slice(5, 7), 16), 1];
+    else {
+      const m = v.match(/[\d.]+/g);
+      if (m) out = [+m[0], +m[1], +m[2], m[3] !== undefined ? +m[3] : 1];
     }
+    if (colorCache.current.size > 32) colorCache.current.clear();
+    colorCache.current.set(css, out);
+    return out;
+  };
 
-    pluginStateRef.current.noiseScale = noiseScale;
-    pluginStateRef.current.seed = seed;
-    pluginStateRef.current.glow = glow;
-    pluginStateRef.current.blur = blur;
-    pluginStateRef.current.delay = delay;
-    pluginStateRef.current.loop = loop;
+  const frozen = paused || (reduced && drivenTime === undefined);
+
+  const renderFrame = (time: number, dt: number, advance: boolean) => {
+    const canvas = canvasRef.current;
+    const g = canvas?.getContext("2d");
+    if (!canvas || !g) return;
+
+    if (brightnessRef.current.length !== count) brightnessRef.current = new Float32Array(count);
+    const B = brightnessRef.current;
+    const plugin = ANIMATION_PLUGINS[animation];
+
+    pluginState.current.noiseScale = noiseScale;
+    pluginState.current.seed = seed;
 
     const ctx: AnimationContext = {
-      elements: elements.slice(0, totalDots),
-      rows: displayRows,
-      columns: displayCols,
-      time,
-      deltaTime,
-      color,
-      inactiveColor,
+      count,
+      rows,
+      columns: cols,
+      time: Math.max(0, time - delay),
+      deltaTime: dt,
       speed,
-      text,
-      audioAnalyser: audioAnalyserRef.current,
-      options: pluginStateRef.current,
-      brightnessCache: brightnessCacheRef.current,
+      text: msgs[0],
+      messages: msgs,
+      loop,
+      audioAnalyser: analyserRef.current,
+      options: pluginState.current,
+      brightness: B,
+      imageGrid: imageGridRef.current,
     };
 
-    // ─── 1. Plugin Lifecycle Transition ───
-    if (lastAnimationRef.current !== animation) {
-      const prevPlugin = lastAnimationRef.current ? ANIMATION_PLUGINS[lastAnimationRef.current] : null;
-      if (prevPlugin?.cleanup) {
-        prevPlugin.cleanup(ctx);
-      }
-
-      const keysToKeep = ['noiseScale', 'seed', 'glow', 'blur', 'delay', 'loop'];
-      Object.keys(pluginStateRef.current).forEach((key) => {
-        if (!keysToKeep.includes(key)) {
-          delete pluginStateRef.current[key];
-        }
-      });
-
-      // Clear local memory cache
-      if (brightnessCacheRef.current) {
-        brightnessCacheRef.current.fill(0);
-      }
-
-      // Reset element registers
-      for (let i = 0; i < elements.length; i++) {
-        if (elements[i]) {
-          elements[i].style.setProperty('--dot-brightness', '0');
-        }
-      }
-
-      lastAnimationRef.current = animation;
-      if (activePlugin?.init) {
-        activePlugin.init(ctx);
-      }
+    // A new animation or grid size starts the plugin fresh.
+    const key = `${animation}:${cols}x${rows}`;
+    if (pluginKey.current !== key) {
+      const prev = ANIMATION_PLUGINS[pluginKey.current.split(":")[0]];
+      prev?.cleanup?.(ctx);
+      pluginState.current = { noiseScale, seed };
+      ctx.options = pluginState.current;
+      B.fill(0);
+      pluginKey.current = key;
+      plugin?.init?.(ctx);
     }
 
-    // ─── 2. Execute Animation Engine ───
-    if (activePlugin) {
-      activePlugin.update(ctx);
-    }
+    if (time < delay) B.fill(0);
+    else if (advance && plugin) plugin.update(ctx);
 
-    // ─── 3. Apply Custom Pattern Morph Overrides ───
     if (pattern) {
-      const pRows = pattern.length;
-      const pCols = pattern[0]?.length || 0;
-      const cache = brightnessCacheRef.current;
-
-      for (let i = 0; i < elements.length; i++) {
-        const r = Math.floor(i / displayCols);
-        const c = i % displayCols;
-
-        if (r < pRows && c < pCols) {
-          const valA = pattern[r][c];
-          const valB = patternB && r < patternB.length && c < patternB[r].length ? patternB[r][c] : valA;
-          
-          // Linear morph interpolator
-          const b = valA + (valB - valA) * morphProgress;
-          if (cache) {
-            cache[i] = b;
-          }
-          elements[i].style.setProperty('--dot-brightness', b.toFixed(3));
+      for (let r = 0; r < Math.min(rows, pattern.length); r++)
+        for (let c = 0; c < Math.min(cols, pattern[r].length); c++) {
+          const a = pattern[r][c];
+          const b = patternB?.[r]?.[c] ?? a;
+          B[r * cols + c] = a + (b - a) * morphProgress;
         }
+    }
+
+    draw(g, canvas, B);
+  };
+
+  const draw = (g: CanvasRenderingContext2D, canvas: HTMLCanvasElement, B: Float32Array) => {
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const pw = Math.round(width * dpr), ph = Math.round(height * dpr);
+    if (canvas.width !== pw || canvas.height !== ph) {
+      canvas.width = pw;
+      canvas.height = ph;
+    }
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, width, height);
+
+    const lit = parse(g, color);
+    const to = colorTo ? parse(g, colorTo) : lit;
+    const off: RGBA | null =
+      inactiveColor === "transparent" ? null : inactiveColor ? parse(g, inactiveColor) : inactiveOpacity > 0 ? [lit[0], lit[1], lit[2], inactiveOpacity] : null;
+    const useGrad = gradient !== "none" && !!colorTo;
+
+    // Cursor strength eases in and out so leaving doesn't snap.
+    const p = pointer.current;
+    const target = cursor !== "none" && p.inside ? 1 : 0;
+    p.strength += (target - p.strength) * 0.18;
+    if (Math.abs(target - p.strength) < 0.002) p.strength = target;
+    const k = p.strength;
+    const step = dotSize + gap;
+    const half = dotSize / 2;
+    const R = Math.max(1, cursorRadius);
+    const steps = levels >= 2 ? levels - 1 : 0;
+    const round = Math.min(half, dotSize * 0.3);
+
+    const dot = (x: number, y: number) => {
+      if (shape === "circle") {
+        g.beginPath();
+        g.arc(x + half, y + half, half, 0, Math.PI * 2);
+        g.fill();
+      } else if (shape === "square") g.fillRect(x, y, dotSize, dotSize);
+      else if (shape === "rounded") {
+        g.beginPath();
+        if (g.roundRect) g.roundRect(x, y, dotSize, dotSize, round);
+        else g.rect(x, y, dotSize, dotSize);
+        g.fill();
+      } else {
+        g.beginPath();
+        g.moveTo(x + half, y);
+        g.lineTo(x + dotSize, y + half);
+        g.lineTo(x + half, y + dotSize);
+        g.lineTo(x, y + half);
+        g.closePath();
+        g.fill();
+      }
+    };
+
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const i = r * cols + c;
+        let b = B[i] || 0;
+        let x = c * step;
+        let y = r * step;
+
+        if (k > 0) {
+          const dx = (x + half - p.x) / step;
+          const dy = (y + half - p.y) / step;
+          const d = Math.sqrt(dx * dx + dy * dy);
+          let f = Math.max(0, 1 - d / R);
+          f = f * f * (3 - 2 * f);
+          if (cursor === "spotlight") b = Math.max(b, f * k);
+          else if (cursor === "reveal") b *= 1 - k + k * (0.08 + 0.92 * f);
+          else if (cursor === "repel" && d > 0.001) {
+            const push = f * f * R * 0.45 * step * k;
+            x += (dx / d) * push;
+            y += (dy / d) * push;
+            b = Math.min(1, b + f * 0.25 * k);
+          }
+        }
+        if (steps) b = Math.round(b * steps) / steps;
+
+        // Colour for this dot.
+        let rr = lit[0], gg = lit[1], bb = lit[2];
+        if (useGrad) {
+          let t = 0;
+          if (gradient === "horizontal") t = cols > 1 ? c / (cols - 1) : 0;
+          else if (gradient === "vertical") t = rows > 1 ? r / (rows - 1) : 0;
+          else if (gradient === "diagonal") t = ((cols > 1 ? c / (cols - 1) : 0) + (rows > 1 ? r / (rows - 1) : 0)) / 2;
+          else if (gradient === "radial") {
+            const ex = cols > 1 ? (c / (cols - 1)) * 2 - 1 : 0;
+            const ey = rows > 1 ? (r / (rows - 1)) * 2 - 1 : 0;
+            t = Math.min(1, Math.sqrt(ex * ex + ey * ey) / Math.SQRT2);
+          } else t = 1 - b; // brightness: dim dots lean to colorTo
+          rr = lit[0] + (to[0] - lit[0]) * t;
+          gg = lit[1] + (to[1] - lit[1]) * t;
+          bb = lit[2] + (to[2] - lit[2]) * t;
+        }
+
+        if (off && b < 0.999) {
+          const tint = !inactiveColor && useGrad && gradient !== "brightness";
+          g.fillStyle = tint
+            ? `rgba(${rr | 0},${gg | 0},${bb | 0},${off[3]})`
+            : `rgba(${off[0]},${off[1]},${off[2]},${off[3]})`;
+          dot(x, y);
+        }
+        if (b > 0.004) {
+          g.fillStyle = `rgba(${rr | 0},${gg | 0},${bb | 0},${(b * lit[3]).toFixed(3)})`;
+          dot(x, y);
+        }
+      }
+    }
+
+    // Glow: the frame again on a blurred canvas underneath.
+    const gc = glowRef.current;
+    if (glow && gc) {
+      if (gc.width !== pw || gc.height !== ph) {
+        gc.width = pw;
+        gc.height = ph;
+      }
+      const gg2 = gc.getContext("2d");
+      if (gg2) {
+        gg2.clearRect(0, 0, pw, ph);
+        gg2.drawImage(canvas, 0, 0);
       }
     }
   };
 
-  // Global requestAnimationFrame Animation Loop (paused while `time` drives the matrix)
-  useRAF(renderFrame, isVisible && drivenTime === undefined, fps);
+  // Main loop. Runs while visible; when frozen it keeps drawing only for the cursor.
+  const loopActive = visible && drivenTime === undefined && (!frozen || (cursor !== "none" && !reduced));
+  useRAF(
+    (_t, dt) => {
+      if (!frozen) animTime.current += dt;
+      renderFrame(animTime.current, dt, !frozen);
+    },
+    loopActive,
+    fps,
+  );
 
-  // Driven mode: draw synchronously after every render, before the browser paints
-  const lastDrivenTimeRef = useRef<number | null>(null);
-  useIsomorphicLayoutEffect(() => {
-    if (drivenTime === undefined) return;
-    const last = lastDrivenTimeRef.current;
-    const deltaTime = last === null ? 1 / fps : Math.max(0, drivenTime - last);
-    lastDrivenTimeRef.current = drivenTime;
-    renderFrame(drivenTime, deltaTime);
+  // Driven time, or a still frame when paused / reduced motion: draw after each render.
+  const lastDriven = useRef<number | null>(null);
+  useIsoLayoutEffect(() => {
+    if (drivenTime !== undefined) {
+      const dt = lastDriven.current === null ? 1 / fps : Math.max(0, drivenTime - lastDriven.current);
+      lastDriven.current = drivenTime;
+      renderFrame(drivenTime, dt, true);
+      return;
+    }
+    if (frozen && !loopActive) {
+      // A still that shows something: step the plugin to ~1.2s once if it hasn't run.
+      if (animTime.current === 0) {
+        for (let t = 0; t <= 1.2; t += 1 / 30) renderFrame(delay + t, 1 / 30, true);
+        animTime.current = delay + 1.2;
+      } else renderFrame(animTime.current, 0, false);
+    }
   });
 
-  const dotsArray = Array.from({ length: displayRows * displayCols });
+  const label =
+    ariaLabel ??
+    (animation === "text" || animation === "scroll-text" ? msgs.join(", ") : `Dot matrix showing ${LABELS[animation] ?? animation}`);
 
   return (
     <div
-      ref={containerRef}
+      ref={wrapRef}
       role="img"
-      aria-label={`LED Dot Matrix display running the ${animation} animation`}
-      className="inline-grid select-none outline-none p-4 rounded-3xl bg-neutral-950/40 border border-neutral-900 shadow-inner"
+      aria-label={label}
+      className={className}
       style={{
-        gridTemplateColumns: `repeat(${displayCols}, ${dotSize}px)`,
-        gap: `${gap}px`,
+        position: "relative",
+        display: fit ? "grid" : "inline-grid",
+        placeItems: "center",
+        width: fit ? "100%" : undefined,
+        height: fit ? "100%" : undefined,
+        ...(variant === "panel" ? PANEL_STYLE : null),
+        ...style,
       }}
-      tabIndex={0}
     >
-      {dotsArray.map((_, i) => (
-        <div
-          key={i}
-          ref={(el) => {
-            if (el) elementsRef.current[i] = el;
+      {glow && (
+        <canvas
+          ref={glowRef}
+          aria-hidden="true"
+          style={{
+            gridArea: "1 / 1",
+            width,
+            height,
+            filter: `blur(${Math.max(1, blur / 2)}px)`,
+            opacity: 0.9,
+            pointerEvents: "none",
           }}
-        >
-          <Dot
-            size={dotSize}
-            borderRadius={borderRadius}
-            color={color}
-            inactiveColor={inactiveColor}
-            glow={glow}
-            blur={blur}
-          />
-        </div>
-      ))}
+        />
+      )}
+      <canvas
+        ref={canvasRef}
+        aria-hidden="true"
+        style={{ gridArea: "1 / 1", width, height, position: "relative" }}
+      />
     </div>
   );
 };

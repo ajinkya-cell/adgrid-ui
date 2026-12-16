@@ -622,17 +622,10 @@
       "name": "dot-matrix",
       "type": "registry:ui",
       "title": "Dot Matrix",
-      "description": "Highly optimized, programmable LED dot matrix display supporting Perlin noise, typewriter bitmaps, Web Audio integration, interactive cursor repelling, and custom plugin architectures.",
-      "dependencies": [
-        "framer-motion"
-      ],
+      "description": "LED dot matrix on a canvas: scrolling or wiping text, clock, noise, rain, ripple, equalizer, live audio or an image. Bare dots or a panel, any dot shape, colour gradients, brightness steps, glow, and cursor spotlight, reveal or repel.",
       "files": [
         {
           "path": "components/ui/dot-matrix/DotMatrix.tsx",
-          "type": "registry:ui"
-        },
-        {
-          "path": "components/ui/dot-matrix/Dot.tsx",
           "type": "registry:ui"
         },
         {
@@ -648,16 +641,8 @@
           "type": "registry:lib"
         },
         {
-          "path": "components/ui/dot-matrix/hooks/useMouseInfluence.ts",
-          "type": "registry:hook"
-        },
-        {
           "path": "components/ui/dot-matrix/hooks/useRAF.ts",
           "type": "registry:hook"
-        },
-        {
-          "path": "components/ui/dot-matrix/utils/distance.ts",
-          "type": "registry:lib"
         },
         {
           "path": "components/ui/dot-matrix/utils/noise.ts",
