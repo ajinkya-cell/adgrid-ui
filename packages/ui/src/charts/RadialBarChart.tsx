@@ -3,7 +3,9 @@
 import { forwardRef, useId, useState, type PointerEvent, type ReactNode } from "react";
 import { ChartCard, ChartTray, type ChartCardProps } from "./ChartCard";
 import { useTween, useWidth } from "./hooks";
-import { SLICE_FILLS, arcPath, clamp } from "./scale";
+import { arcPath, clamp, polar } from "./scale";
+import { useChartPalette } from "./theme";
+import { BREATHE_CSS, TrayState, useSvgFills } from "./style";
 
 // Progress toward several goals as concentric rings. Each ring is a recessed track cut into the
 // tray; the progress is a popout arc in it, outermost first and stepping down in luminance
@@ -31,6 +33,10 @@ export interface RadialBarChartProps extends Omit<ChartCardProps, "legend" | "ta
   /** Formats a ring's value. Default: percent of its max. */
   formatValue?: (value: number, max: number) => string;
   animateOnMount?: boolean;
+  /** A pearl seated on the end of each arc, marking where the progress stops. */
+  tip?: boolean;
+  /** Hatch the empty part of each track, so "remaining" reads as its own thing. */
+  trackPattern?: boolean;
 }
 
 const SWEEP = 270;
@@ -46,15 +52,22 @@ export const RadialBarChart = forwardRef<HTMLDivElement, RadialBarChartProps>(fu
     centerLabel,
     formatValue = defaultFormat,
     animateOnMount = true,
+    tip = false,
+    trackPattern = false,
     ...card
   },
   ref
 ) {
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  const pal = useChartPalette(card.palette);
   const labelId = `${uid}-label`;
   const [trayRef, width] = useWidth<HTMLDivElement>();
   const [active, setActive] = useState<number | null>(null);
-  const fracs = data.map((d) => clamp(d.value / (d.max ?? 100), 0, 1));
+  const loading = !!card.loading;
+  const fills = useSvgFills(uid, { pattern: card.pattern ?? "none", fillStyle: card.fillStyle ?? "flat" });
+  const trackFills = useSvgFills(`${uid}t`, { pattern: "hatch", fillStyle: "flat" });
+  // While loading every ring sits at a third and breathes, then eases to its real progress.
+  const fracs = data.map((d) => (loading ? 0.33 : clamp(d.value / (d.max ?? 100), 0, 1)));
   const shown = useTween(fracs, animateOnMount, 1);
 
   const D = Math.max(120, Math.min(diameter, width ? width - 24 : diameter));
@@ -70,8 +83,19 @@ export const RadialBarChart = forwardRef<HTMLDivElement, RadialBarChartProps>(fu
     setActive(k >= 0 && k < rings.length && Math.abs(radius(k) - d) <= thickness / 2 + gap / 2 ? k : null);
   };
 
-  const face =
-    active == null
+  if (data.length === 0) {
+    return (
+      <ChartCard {...card} ref={ref} labelId={labelId}>
+        <ChartTray className="min-h-[180px]">
+          <TrayState loading={loading} text={card.emptyText} />
+        </ChartTray>
+      </ChartCard>
+    );
+  }
+
+  const face = loading
+    ? { value: "—", label: centerLabel }
+    : active == null
       ? { value: centerValue, label: centerLabel }
       : { value: formatValue(data[active].value, data[active].max ?? 100), label: data[active].label };
 
@@ -98,8 +122,8 @@ export const RadialBarChart = forwardRef<HTMLDivElement, RadialBarChartProps>(fu
           >
             <defs>
               <linearGradient id={`${uid}-pop`} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2={D}>
-                <stop offset="0%" stopColor="#f5f5f5" />
-                <stop offset="100%" stopColor="#d9d9d9" />
+                <stop offset="0%" stopColor={pal.pop.top} />
+                <stop offset="100%" stopColor={pal.pop.bottom} />
               </linearGradient>
             </defs>
             {rings.map((d, k) => {
@@ -107,17 +131,35 @@ export const RadialBarChart = forwardRef<HTMLDivElement, RadialBarChartProps>(fu
               const f = shown[k];
               const dim = active != null && active !== k;
               return (
-                <g key={k} className="transition-opacity duration-150" style={{ opacity: dim ? 0.4 : 1 }}>
+                <g key={k} className={`transition-opacity duration-150${loading ? " v-breathe" : ""}`} style={{ opacity: dim ? 0.4 : 1 }}>
                   <path d={arcPath(c, c, r, 0, SWEEP)} fill="none" stroke="#070707" strokeWidth={thickness} strokeLinecap="round" />
+                  {trackPattern && (
+                    <path
+                      d={arcPath(c, c, r, 0, SWEEP)}
+                      fill="none"
+                      stroke={trackFills.fill("rgba(255,255,255,0.16)")}
+                      strokeWidth={thickness - 4}
+                      strokeLinecap="round"
+                    />
+                  )}
                   {f > 0.002 && (
                     <path
                       d={arcPath(c, c, r, 0, Math.max(0.5, SWEEP * f))}
                       fill="none"
-                      stroke={k === 0 ? `url(#${uid}-pop)` : SLICE_FILLS[Math.min(k, SLICE_FILLS.length - 1)]}
+                      stroke={k === 0 ? `url(#${uid}-pop)` : fills.fill(pal.slice(k))}
                       strokeWidth={thickness - 2}
                       strokeLinecap="round"
                     />
                   )}
+                  {tip && f > 0.002 && !loading && (() => {
+                    const [tx, ty] = polar(c, c, r, Math.max(0.5, SWEEP * f));
+                    return (
+                      <g aria-hidden>
+                        <circle cx={tx} cy={ty} r={(thickness - 2) / 2 + 1.5} fill="#0c0c0d" />
+                        <circle cx={tx} cy={ty} r={Math.max(1.5, (thickness - 2) / 2 - 0.5)} fill={pal.pearl} />
+                      </g>
+                    );
+                  })()}
                   <text
                     x={c - 10}
                     y={c - r}
@@ -133,6 +175,9 @@ export const RadialBarChart = forwardRef<HTMLDivElement, RadialBarChartProps>(fu
                 </g>
               );
             })}
+            {loading && <style>{BREATHE_CSS}</style>}
+            {fills.defs()}
+            {trackFills.defs()}
           </svg>
           {(face.value != null || face.label != null) && (
             <div aria-hidden className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">

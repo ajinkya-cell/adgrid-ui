@@ -2,7 +2,10 @@
 
 import { forwardRef, type HTMLAttributes, type ReactNode } from "react";
 import { cn } from "../lib/utils";
-import { tone } from "./scale";
+import type { ChartPaletteInput } from "./palettes";
+import { SEMANTIC } from "./palettes";
+import { ChartTheme, useChartPalette, usePaletteInput } from "./theme";
+import { ChartLookProvider, cssFill, glassShadow, useChartLook, type ChartFillStyle, type ChartPattern } from "./style";
 
 // The shell every chart sits in: a raised card with a quiet top-lit edge, a header (title, a
 // headline value and a delta chip), the plot cut into the card as a recessed tray, and a legend.
@@ -17,6 +20,11 @@ export interface LegendItem {
   mark?: "line" | "bar" | "dot";
   /** A custom fill for "bar" swatches (donut slices, rings). */
   fill?: string;
+  /** Interactive legends: the series is hidden / pinned, and what clicking does. */
+  hidden?: boolean;
+  pinned?: boolean;
+  onToggle?: () => void;
+  onPin?: () => void;
 }
 
 export interface ChartTable {
@@ -46,12 +54,21 @@ export interface ChartCardProps extends Omit<HTMLAttributes<HTMLDivElement>, "ti
   size?: ChartSize;
   /** The data, as a table for screen readers. */
   table?: ChartTable;
+  /** Colours: a palette name, a list for one hue per series, or a hex colour. Default mono. */
+  palette?: ChartPaletteInput;
+  /** Hatch, dots or grid on every series but the popout one, so they read without colour. */
+  pattern?: ChartPattern;
+  /** Flat (default), a top-to-bottom gradient, or glass (gradient with a lit edge). */
+  fillStyle?: ChartFillStyle;
+  /** Shows a breathing placeholder; when it turns false the chart morphs into the data. */
+  loading?: boolean;
+  /** Shown in the plot when there is no data. Default "No data to display". */
+  emptyText?: ReactNode;
 }
 
 const WIDTH = { sm: 320, md: 440, lg: 600 };
-const SUCCESS = "rgb(126 190 152)";
-const DANGER = "rgb(229 115 115)";
-const POPOUT_CSS = "linear-gradient(180deg,#f5f5f5 0%,#d9d9d9 100%)";
+const SUCCESS = SEMANTIC.positive;
+const DANGER = SEMANTIC.negative;
 
 const defaultDelta = (d: number) => `${d > 0 ? "+" : d < 0 ? "−" : ""}${Math.abs(d).toFixed(1)}%`;
 
@@ -69,6 +86,11 @@ export const ChartCard = forwardRef<HTMLDivElement, ChartCardProps & { labelId?:
     size = "md",
     table,
     labelId,
+    palette,
+    pattern = "none",
+    fillStyle = "flat",
+    loading: _loading,
+    emptyText: _emptyText,
     className,
     style,
     children,
@@ -76,9 +98,13 @@ export const ChartCard = forwardRef<HTMLDivElement, ChartCardProps & { labelId?:
   },
   ref
 ) {
+  // Re-provide the palette in effect, so swatches, gradients and tooltips inside match the chart.
+  const paletteInput = usePaletteInput(palette);
   const trend = delta == null || delta === 0 ? "flat" : (delta > 0) === higherIsBetter ? "good" : "bad";
 
   return (
+    <ChartTheme palette={paletteInput}>
+    <ChartLookProvider look={{ pattern, fillStyle }}>
     <div
       {...rest}
       ref={ref}
@@ -126,13 +152,43 @@ export const ChartCard = forwardRef<HTMLDivElement, ChartCardProps & { labelId?:
       {children}
 
       {legend && legend.length > 0 && (
-        <div className="mt-3.5 flex flex-wrap gap-x-4 gap-y-1.5" aria-hidden>
-          {legend.map((item, i) => (
-            <span key={i} className="flex items-center gap-1.5 text-xs text-neutral-400">
-              <Swatch tone={item.tone} mark={item.mark} fill={item.fill} />
-              {item.label}
-            </span>
-          ))}
+        <div
+          className={cn("mt-3.5 flex flex-wrap", legend.some((l) => l.onToggle) ? "gap-x-1.5 gap-y-1" : "gap-x-4 gap-y-1.5")}
+          aria-hidden={legend.some((l) => l.onToggle) ? undefined : true}
+        >
+          {legend.map((item, i) =>
+            item.onToggle ? (
+              <button
+                key={i}
+                type="button"
+                aria-pressed={!item.hidden}
+                title="Click to show or hide. Shift-click or P to pin."
+                onClick={(e) => (e.shiftKey ? item.onPin?.() : item.onToggle?.())}
+                onKeyDown={(e) => {
+                  if (e.key === "p" || e.key === "P") {
+                    e.preventDefault();
+                    item.onPin?.();
+                  }
+                }}
+                className={cn(
+                  "-mx-0.5 flex items-center gap-1.5 rounded-md px-1.5 py-0.5 text-xs transition-[color,opacity,background-color] duration-150",
+                  "hover:bg-white/[0.04] focus-visible:outline focus-visible:outline-1 focus-visible:outline-white/40",
+                  item.hidden ? "text-neutral-600 opacity-60" : item.pinned ? "bg-white/[0.06] text-neutral-100" : "text-neutral-400"
+                )}
+              >
+                <span className={cn("flex transition-opacity duration-150", item.hidden && "opacity-30")}>
+                  <Swatch tone={item.tone} mark={item.mark} fill={item.fill} />
+                </span>
+                <span className={item.hidden ? "line-through decoration-neutral-600" : undefined}>{item.label}</span>
+                {item.pinned && <span className="sr-only">(pinned)</span>}
+              </button>
+            ) : (
+              <span key={i} className="flex items-center gap-1.5 text-xs text-neutral-400">
+                <Swatch tone={item.tone} mark={item.mark} fill={item.fill} />
+                {item.label}
+              </span>
+            )
+          )}
         </div>
       )}
 
@@ -158,6 +214,8 @@ export const ChartCard = forwardRef<HTMLDivElement, ChartCardProps & { labelId?:
         </table>
       )}
     </div>
+    </ChartLookProvider>
+    </ChartTheme>
   );
 });
 
@@ -181,7 +239,9 @@ export const ChartTray = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElemen
 
 /** A legend swatch drawn as the series' own mark. */
 export function Swatch({ tone: i, mark = "line", fill }: { tone: number; mark?: LegendItem["mark"]; fill?: string }) {
-  const t = tone(i);
+  const pal = useChartPalette();
+  const look = useChartLook();
+  const t = pal.tone(i);
   if (mark === "line") {
     return (
       <svg width="16" height="6" aria-hidden className="shrink-0">
@@ -197,17 +257,26 @@ export function Swatch({ tone: i, mark = "line", fill }: { tone: number; mark?: 
     <span
       aria-hidden
       className={cn("size-2 shrink-0", mark === "dot" ? "rounded-full" : "rounded-[2.5px]")}
-      style={{ background: fill && !fill.startsWith("url(") ? fill : popout || fill ? POPOUT_CSS : t.fill }}
+      style={{
+        background:
+          fill && !fill.startsWith("url(")
+            ? cssFill(fill, look)
+            : popout || fill
+              ? pal.pop.css
+              : cssFill(t.fill, look),
+        boxShadow: popout ? undefined : glassShadow(look),
+      }}
     />
   );
 }
 
 /** The popout gradient, for one SVG. */
 export function PopoutGradient({ id, horizontal = false }: { id: string; horizontal?: boolean }) {
+  const { pop } = useChartPalette();
   return (
     <linearGradient id={id} x1="0" y1="0" x2={horizontal ? "1" : "0"} y2={horizontal ? "0" : "1"}>
-      <stop offset="0%" stopColor={horizontal ? "#d9d9d9" : "#f5f5f5"} />
-      <stop offset="100%" stopColor={horizontal ? "#f5f5f5" : "#d9d9d9"} />
+      <stop offset="0%" stopColor={horizontal ? pop.bottom : pop.top} />
+      <stop offset="100%" stopColor={horizontal ? pop.top : pop.bottom} />
     </linearGradient>
   );
 }

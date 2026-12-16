@@ -31,7 +31,7 @@ export const PRESENTATION_GROUPS: { id: string; label: string; slugs: string[] }
   {
     id: "data",
     label: "Data Display",
-    slugs: ["charts", "table", "accordion", "chat-faq", "timeline", "github-heatmap", "globe", "bento-grid", "dot-matrix"],
+    slugs: ["charts", "live-chart", "status-bar", "funnel", "table", "accordion", "chat-faq", "timeline", "github-heatmap", "globe", "bento-grid", "dot-matrix"],
   },
   {
     id: "cards",

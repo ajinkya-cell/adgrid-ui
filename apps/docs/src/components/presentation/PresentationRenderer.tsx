@@ -92,6 +92,9 @@ import {
 
 // Each slug's component loads on demand, so a page only compiles and ships the one it shows.
 const ChartsDemo = dynamic(() => import("./ChartsDemo").then((m) => m.ChartsDemo));
+const StatusBarDemo = dynamic(() => import("./StatusFunnelDemos").then((m) => m.StatusBarDemo));
+const FunnelDemo = dynamic(() => import("./StatusFunnelDemos").then((m) => m.FunnelDemo));
+const LiveChartDemo = dynamic(() => import("./StatusFunnelDemos").then((m) => m.LiveChartDemo));
 const ChatSidebarDemo = dynamic(() => import("./AiChatDemos").then((m) => m.ChatSidebarDemo));
 const CodeBlockDemo = dynamic(() => import("./AiChatDemos").then((m) => m.CodeBlockDemo));
 const ConversationDemo = dynamic(() => import("./AiChatDemos").then((m) => m.ConversationDemo));
@@ -2205,6 +2208,12 @@ export function PresentationRenderer({
       );
     case "charts":
       return <ChartsDemo {...liveProps} />;
+    case "status-bar":
+      return <StatusBarDemo {...liveProps} />;
+    case "funnel":
+      return <FunnelDemo {...liveProps} />;
+    case "live-chart":
+      return <LiveChartDemo {...liveProps} />;
     case "gauge":
       return <GaugeDemo {...liveProps} />;
     case "toast":

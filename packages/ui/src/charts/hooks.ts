@@ -4,21 +4,35 @@ import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "re
 import { animate } from "framer-motion";
 import { EASE_OUT } from "./scale";
 
+const SPRING = [0.34, 1.36, 0.64, 1] as const;
+
 const reducedMotion = () =>
   typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /**
  * Tweens a list of numbers toward `target`. On mount it rises from zero (when `fromZero`), and on
  * every change it glides from where it is. Under reduced motion it jumps straight to the target.
+ * When the list changes length, `realign` maps the old values onto the new layout (so, say, a
+ * point added at the end can start from the previous last value instead of from zero).
  */
-export function useTween(target: number[], fromZero = true, duration = 0.8) {
+export function useTween(
+  target: number[],
+  fromZero = true,
+  duration = 0.8,
+  realign?: (from: number[]) => number[],
+  /** "spring" overshoots a touch and settles, for things that move to a new place (re-sorting). */
+  ease: "out" | "spring" = "out"
+) {
+  const realignRef = useRef(realign);
+  realignRef.current = realign;
   const [shown, setShown] = useState<number[]>(() => (fromZero ? target.map(() => 0) : target));
   const shownRef = useRef(shown);
   const key = target.join(",");
 
   useEffect(() => {
     const to = target;
-    const from = shownRef.current;
+    const prev = shownRef.current;
+    const from = prev.length !== to.length && realignRef.current ? realignRef.current(prev) : prev;
     const set = (v: number[]) => {
       shownRef.current = v;
       setShown(v);
@@ -29,7 +43,7 @@ export function useTween(target: number[], fromZero = true, duration = 0.8) {
     }
     const controls = animate(0, 1, {
       duration,
-      ease: EASE_OUT,
+      ease: ease === "spring" ? SPRING : EASE_OUT,
       onUpdate: (t) => set(to.map((v, i) => (from[i] ?? 0) + (v - (from[i] ?? 0)) * t)),
     });
     return () => controls.stop();

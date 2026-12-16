@@ -1,8 +1,8 @@
-<!-- Synced from apps/docs/src/registry/index.ts + packages/ui/src by scripts/sync.ts on 2026-11-02. Edit the source, not this copy. -->
+<!-- Synced from apps/docs/src/registry/index.ts + packages/ui/src by scripts/sync.ts on 2026-12-16. Edit the source, not this copy. -->
 
 # Component Catalog
 
-Everything the library ships, 112 entries. **Primitives** are the system: use them for every
+Everything the library ships, 138 entries. **Primitives** are the system: use them for every
 everyday control. Everything else is a **showpiece**: use at most one or two per page, where the page
 calls for a moment (a hero, a background, a signature interaction). See SKILL.md › Showpieces.
 
@@ -18,6 +18,8 @@ Files land in `components/ui/` and import `cn` from `@/lib/utils`. Or use the pa
 
 | Slug | Name | Category |
 |---|---|---|
+| `clean-switcher` | Clean Switcher | primitives |
+| `clean-checkbox` | Clean Checkbox | primitives |
 | `anisotropic-knob` | Anisotropic Knob | primitives |
 | `choice` | Choice | primitives |
 | `modal` | Modal | primitives |
@@ -56,12 +58,17 @@ Files land in `components/ui/` and import `cn` from `@/lib/utils`. Or use the pa
 | `gauge` | Gauge | primitives |
 | `void-button` | Void Button | buttons |
 | `pixel-button` | Pixel Button | buttons |
+| `bracket-button` | Bracket Button | buttons |
+| `clean-button` | Clean Button | buttons |
 | `hold-button` | Hold Button | buttons |
 | `brushed-titanium-button` | Brushed Titanium Button | buttons |
 | `liquid-gold-button` | Liquid Gold Button | buttons |
 | `guilloche-button` | Guilloche Button | buttons |
 | `button-alpha` | Button Alpha | buttons |
 | `laser-vault-password` | Vault | widgets |
+| `live-chart` | Live Chart | charts |
+| `status-bar` | Status Bar | charts |
+| `funnel` | Funnel | charts |
 | `charts` | Charts | charts |
 | `infinite-scroll` | Infinite Scroll | animated |
 | `roughly` | Roughly | animated |
@@ -87,7 +94,21 @@ Files land in `components/ui/` and import `cn` from `@/lib/utils`. Or use the pa
 | `stacked-cards` | Stacked Cards | animated |
 | `tilted-collage` | Tilted Collage | animated |
 | `taped-marquee` | Taped Marquee | animated |
+| `paper-board` | Paper Board | animated |
+| `paper` | Paper | animated |
+| `washi-tape` | Washi Tape | animated |
+| `highlighter` | Highlighter | animated |
+| `sticker` | Sticker | animated |
+| `pencil-rule` | Pencil Rule | animated |
+| `torn-edge` | Torn Edge | animated |
+| `ink-wash-progress` | Ink Wash Progress | animated |
+| `handy-scroll` | Handy Scroll | animated |
+| `shelf-books` | Shelf Books | animated |
+| `sketch-map` | Sketch Map | animated |
 | `now-playing-card` | Now Playing Card | animated |
+| `turntable-card` | Turntable Card | animated |
+| `split-flap-board` | Split-Flap Board | animated |
+| `ticket-printer` | Ticket Printer | animated |
 | `wheel-picker` | Wheel Picker | animated |
 | `weapon-wheel` | Weapon Wheel | animated |
 | `hero` | Hero Landing | animated |
@@ -109,6 +130,7 @@ Files land in `components/ui/` and import `cn` from `@/lib/utils`. Or use the pa
 | `rays-landing` | Rays Landing | animated |
 | `chalkboard-404` | Chalkboard 404 | animated |
 | `polaroid-develop` | Polaroid Develop | animated |
+| `portfolio-id-card` | Portfolio ID Card | animated |
 | `breathing-scale-card` | Breathing Scale Card | animated |
 | `github-heatmap` | GitHub Heatmap | animated |
 | `developer-id-card` | Developer ID Card | animated |
@@ -127,6 +149,9 @@ Files land in `components/ui/` and import `cn` from `@/lib/utils`. Or use the pa
 | `floating-embers` | Floating Embers | backgrounds |
 | `horizon-glow` | Horizon Glow | backgrounds |
 | `spotlight-grid` | Spotlight Grid | backgrounds |
+| `ascii-field` | Ascii Field | backgrounds |
+| `topographic-map` | Topographic Map | backgrounds |
+| `hand-drawn-hatching` | Hand Drawn Hatching | backgrounds |
 | `lumina-wave` | Lumina Wave | backgrounds |
 | `matrix-rain` | Matrix Rain | backgrounds |
 | `matrix-ripple-background` | Matrix Ripple Background | backgrounds |
@@ -134,6 +159,57 @@ Files land in `components/ui/` and import `cn` from `@/lib/utils`. Or use the pa
 ---
 
 ## Primitives
+
+### Clean Switcher — `clean-switcher`
+
+A segmented switcher in the Clean material: a white tray floating on the page and one glossy black key that slides to the chosen option with a little overshoot and a squash as it sets off. It is the only thing on the tray that casts a shadow. A radiogroup underneath, with arrow, Home and End keys.
+
+- Install: `npx shadcn@latest add https://www.voidui.in/r/clean-switcher.json`
+- Source: `packages/ui/src/clean/CleanSwitcher.tsx`
+- Exports: `CleanSwitcher`
+
+```ts
+export interface CleanSwitcherOption {
+  value: string;
+  label: string;
+}
+
+export interface CleanSwitcherProps {
+  options: (CleanSwitcherOption | string)[];
+  value?: string;
+  defaultValue?: string;
+  onValueChange?: (value: string) => void;
+  /** Height 40, 52 or 64px. Default "md". */
+  size?: "sm" | "md" | "lg";
+  /** Stretch the tray and share the width equally. */
+  fullWidth?: boolean;
+  "aria-label"?: string;
+  className?: string;
+}
+```
+
+### Clean Checkbox — `clean-checkbox`
+
+A checkbox in the Clean material. Unchecked it is a flat pale key with a faint grey check already sketched in; checked it springs up into the glossy black key, the white check draws itself and the layered shadow lifts it off the tray. A real checkbox input underneath.
+
+- Install: `npx shadcn@latest add https://www.voidui.in/r/clean-checkbox.json`
+- Source: `packages/ui/src/clean/CleanCheckbox.tsx`
+- Exports: `CleanCheckbox`
+
+```ts
+export interface CleanCheckboxProps {
+  checked?: boolean;
+  defaultChecked?: boolean;
+  onCheckedChange?: (checked: boolean) => void;
+  label?: ReactNode;
+  disabled?: boolean;
+  /** Box 32, 44 or 56px. Default "md". */
+  size?: "sm" | "md" | "lg";
+  name?: string;
+  value?: string;
+  className?: string;
+}
+```
 
 ### Anisotropic Knob — `anisotropic-knob`
 
@@ -1448,7 +1524,7 @@ export type OTPInputProps = OTPInputOwnProps & Omit<InputHTMLAttributes<HTMLInpu
 
 ### Gauge — `gauge`
 
-An instrument card: a dial of machined segments around a recessed face. Segments between the origin and the value rise to popout, the leading one runs long as the needle, and the value sits in the face. Low, high and optimum work like the native <meter>, with a status chip in the header and a real meter underneath.
+An instrument card with a precision dial: a fine tick scale with quarter majors, a groove cut into the card, and the span from the origin to the value rising out of it as a popout bar with a light thumb at the value. The value reads large in the open centre. Low, high and optimum work like the native <meter>, with a status chip in the header and a real meter underneath.
 
 - Install: `npx shadcn@latest add https://www.voidui.in/r/gauge.json`
 - Depends on: `framer-motion`
@@ -1480,7 +1556,7 @@ export interface GaugeProps extends Omit<HTMLAttributes<HTMLDivElement>, "childr
   formatValue?: (value: number) => string;
   /** Words for each status, shown beside the dot. */
   statusLabels?: Partial<Record<GaugeStatus, string>>;
-  /** Number of segments. Default 41. */
+  /** Number of ticks on the scale. Default 41. */
   segments?: number;
   /** Light the segments from the origin on mount. Default true. */
   animateOnMount?: boolean;
@@ -1514,6 +1590,22 @@ Black pill lit only by shadow. A faint pixel grid wakes on hover and twinkles in
 - Depends on: `framer-motion`
 - Source: `packages/ui/src/animated/PixelButton.tsx`
 - Props: `children` ("Pixel button"), `cellSize` (3), `gap` (2), `density` (0.55), `sound` (true)
+
+### Bracket Button — `bracket-button`
+
+A bold label framed by four corner brackets, from the Developer Portfolio's section titles. On hover or focus the frame fills with the accent colour, a sheen sweeps across once and the corners step outward. Renders a link when given an href.
+
+- Install: `npx shadcn@latest add https://www.voidui.in/r/bracket-button.json`
+- Source: `packages/ui/src/animated/BracketButton.tsx`
+- Props: `children` ("GitHub"), `size` ("md"), `accent` ("#FCD34D"), `accentForeground` ("#0a0a0a"), `sheen` (true)
+
+### Clean Button — `clean-button`
+
+A button in the Clean material: a glossy black key on a white tray, built from three layers (a near-black gradient body, a soft rim light along the top with a faint shade along the bottom, and a stack of doubling drop shadows that add up to one long soft shadow). Hover lifts it a pixel and lengthens the shadow; press settles it and tightens the shadow. A flat soft variant sits quietly beside it, and square keys make a pager.
+
+- Install: `npx shadcn@latest add https://www.voidui.in/r/clean-button.json`
+- Source: `packages/ui/src/clean/CleanButton.tsx`
+- Props: `label` ("Storage"), `variant` ("primary"), `size` ("md")
 
 ### Hold Button — `hold-button`
 
@@ -1577,14 +1669,41 @@ Passcode vault keypad with laser-etch cooling characters, dynamic cursor sweeps,
 
 ## Charts
 
+### Live Chart — `live-chart`
+
+A line that scrolls in real time, drawn on a canvas. The right edge is now: the time axis slides left every frame on round clock times, the y-axis eases to fit what's on screen, and the tip eases toward each new value instead of jumping. A value pill rides the tip with a momentum arrow, a ring breathes around it while live, and time-window buttons sit in the header. Pause freezes the axis; hover reads any past point.
+
+- Install: `npx shadcn@latest add https://www.voidui.in/r/live-chart.json`
+- Depends on: `framer-motion`
+- Source: `packages/ui/src/charts/LiveChart.tsx`
+- Props: `paused` (false), `loading` (false), `palette` ("mono"), `badge` (true), `momentum` (true), `pulse` (true), `fill` (true), `grid` (true), `smoothing` (160), `height` (200), `tickMs` (600), `volatility` (2), `size` ("lg")
+
+### Status Bar — `status-bar`
+
+An uptime history in the machined material: one thin bar per day or hour, coloured by status. Trouble keeps its meaning in every palette (amber for degraded, red for outages) and also gets its own texture, hatch, solid or dots, so the strip reads without colour. Hover or arrow keys inspect a period; the headline is the uptime percentage.
+
+- Install: `npx shadcn@latest add https://www.voidui.in/r/status-bar.json`
+- Depends on: `framer-motion`
+- Source: `packages/ui/src/charts/StatusBar.tsx`
+- Props: `days` (90), `palette` ("mono"), `height` (34), `barGap` (2), `showUptime` (true), `legend` (true), `loading` (false), `size` ("lg")
+
+### Funnel — `funnel`
+
+Stages narrowing by value, as one machined band that steps down with soft curves, or as centred bars stacked top to bottom. The first stage is the popout; later stages step down in shade or take a pattern. Each stage shows its count, its share of the first stage and what it lost from the one before, and the numbers count up on mount.
+
+- Install: `npx shadcn@latest add https://www.voidui.in/r/funnel.json`
+- Depends on: `framer-motion`
+- Source: `packages/ui/src/charts/Funnel.tsx`
+- Props: `orientation` ("horizontal"), `curve` (true), `showConversion` (true), `palette` ("mono"), `pattern` ("none"), `fillStyle` ("flat"), `height` (232), `loading` (false), `size` ("lg")
+
 ### Charts — `charts`
 
-A family of charts in the machined material: line, area, grouped and stacked bars, ranked horizontal bars, donut, radar, scatter, radial goal rings and sparklines. Plots are cut into the card as recessed trays, series are told apart by luminance and dash rather than hue, bars rise out of wells as popout parts, and a crosshair tooltip follows the pointer or arrow keys. Every chart carries its data as a hidden table for screen readers.
+A family of charts in the machined material: line, area, grouped and stacked bars, ranked horizontal bars, donut, radar, scatter, radial goal rings and sparklines. Plots are cut into the card as recessed trays, bars rise out of wells as popout parts, and a crosshair tooltip follows the pointer or arrow keys. Colour is a palette: mono by default (series told apart by luminance and dash), shades of one hue, one hue per series, or shades of any hex, set per chart or for a whole dashboard with <ChartTheme>. Series can also take hatch, dot or grid patterns, so they read without colour. Legends hide or pin series, charts breathe while loading and morph into the data, and lines can carry a live value badge, pulse, reference lines and annotations; bars re-sort on a spring. Every chart carries its data as a hidden table for screen readers. Status Bar and Funnel ship alongside.
 
 - Install: `npx shadcn@latest add https://www.voidui.in/r/charts.json`
 - Depends on: `framer-motion`
 - Source: `packages/ui/src/charts/index.ts`
-- Props: `type` ("all"), `curve` ("smooth"), `grid` (true), `legend` (true), `size` ("lg"), `deltas` (false), `shuffle` (false)
+- Props: `type` ("all"), `palette` ("mono"), `customColor` ("#ff8a3d"), `pattern` ("none"), `fillStyle` ("flat"), `followValue` (false), `loading` (false), `badge` (false), `pulse` (false), `scrubDim` (false), `referenceLine` (false), `annotations` (false), `exaggerate` (false), `enter` ("rise"), `liveData` (false), `sort` ("none"), `valueLabels` (false), `radius` (4), `highlight` (false), `sortSlices` (false), `padAngle` (0), `ringTip` (false), `trackPattern` (false), `web` ("polygon"), `levelLabels` (false), `trendLine` (false), `sparkBadge` (false), `sparkPulse` (false), `sparkExtremes` (false), `curve` ("smooth"), `grid` (true), `legend` (true), `size` ("lg"), `deltas` (false), `shuffle` (false)
 
 ---
 
@@ -1604,9 +1723,9 @@ Seamless infinite fullscreen scroll with parallax image effects, powered by Leni
 Organic, hand-drawn vector annotations designed for high-friction digital typography. Wobbly underlines, pen circles, editorial strikethroughs, curly brackets, and tactile highlights.
 
 - Install: `npx shadcn@latest add https://www.voidui.in/r/roughly.json`
-- Depends on: `framer-motion`, `roughjs`, `rough-notation`
+- Depends on: `framer-motion`, `roughjs`, `rough-notation`, `opentype.js`
 - Source: `packages/ui/src/animated/Roughly.tsx`
-- Props: `children`, `type` ("underline"), `color` ("#e11d48"), `strokeWidth` (2), `animate` (true), `animationDuration` (800), `brackets` ("left"), `className`
+- Props: `children`, `type` ("underline"), `color`, `strokeWidth` (2), `animate` (true), `animationDuration` (800), `brackets` ("left"), `className`
 
 ### Image Reveal — `image-reveal`
 
@@ -1663,7 +1782,7 @@ Integers that roll like an odometer whenever the value changes. Each place spins
 
 ### Spotlight Text — `spotlight-text`
 
-Debossed display text with a cursor-following spotlight clipped to glyph shapes and a minimal glowing bulb on the dot of 'i' and 'j'.
+Debossed display text where the dot of every 'i' and 'j' is a small bulb. Hover and the bulbs flicker on and glow, their light clipped to the glyph shapes; the letters lift while lit, and the light comes on quickly and cools off slowly.
 
 - Install: `npx shadcn@latest add https://www.voidui.in/r/spotlight-text.json`
 - Source: `packages/ui/src/animated/spotlight-text/SpotlightText.tsx`
@@ -1698,12 +1817,11 @@ Interactive Hero Section featuring floating 3D cards, typewriter search, spring 
 
 ### Dot Matrix — `dot-matrix`
 
-Highly optimized, programmable LED dot matrix display supporting Perlin noise, typewriter bitmaps, Web Audio integration, interactive cursor repelling, and custom plugin architectures.
+LED dot matrix on a canvas: scrolling or wiping text, clock, noise, rain, ripple, equalizer, live audio or an image. Bare dots or a panel, any dot shape, colour gradients, brightness steps, glow, and cursor spotlight, reveal or repel.
 
 - Install: `npx shadcn@latest add https://www.voidui.in/r/dot-matrix.json`
-- Depends on: `framer-motion`
-- Source: `packages/ui/src/animated/DotMatrix.tsx`
-- Props: `animation` ("scroll-text"), `text` ("VOID UI"), `columns` (44), `rows` (12), `color` ("#e7e5df"), `speed` (1), `glow` (true)
+- Source: `packages/ui/src/matrix/DotMatrix.tsx`
+- Props: `animation` ("scroll-text"), `text` ("VOID UI"), `messages`, `image`, `invertImage` (false), `variant` ("bare"), `columns` (44), `rows` (12), `fit` (false), `dotSize` (12), `gap` (5), `shape` ("circle"), `color` ("#e7e5df"), `colorTo` ("#ffa62b"), `gradient` ("none"), `inactiveColor`, `inactiveOpacity` (0.07), `levels` (0), `glow` (true), `blur` (10), `cursor` ("none"), `cursorRadius` (5), `speed` (1), `fps` (45), `paused` (false), `loop` (true), `delay` (0), `noiseScale` (0.15), `seed` (42), `respectReducedMotion` (true), `className`, `ariaLabel`
 
 ### Scroll Progress — `scroll-progress`
 
@@ -1799,6 +1917,103 @@ An endless row of photos mounted on paper and held down with torn tape, drifting
 - Source: `packages/ui/src/animated/paper/TapedMarquee.tsx`
 - Props: `seconds` (60), `reverse` (false), `tiltOffset` (0), `height` (240), `pauseOnHover` (true), `tapeColor` ("#ebe4d2")
 
+### Paper Board — `paper-board`
+
+Every card in the paper aesthetic, pinned up on one cream desk: a plain sheet, a corner-taped card, a lined notebook page with margin and binder holes, a dog-eared pastel card, graph paper with a paperclip, kraft taped at all four corners, a sticky note and a stitched well. Each one is the same Paper component with different props. Hover a card to straighten it.
+
+- Install: `npx shadcn@latest add https://www.voidui.in/r/paper-board.json`
+- Depends on: `framer-motion`
+- Source: `packages/ui/src/animated/paper-kit/PaperKit.tsx`
+
+### Paper — `paper`
+
+One configurable sheet of paper that becomes any card in the paper aesthetic. Pick the surface (paper, cream, lined, graph, dotted, kraft, pastel, hatch), where the washi tape goes and its pattern, a double or single pencil outline that wobbles like it was drawn by hand, a tilt that straightens on hover, a dog-ear, paperclip, margin line or binder holes. A warm grain sits under every surface, and every wobble is seeded so server and client match.
+
+- Install: `npx shadcn@latest add https://www.voidui.in/r/paper.json`
+- Depends on: `framer-motion`
+- Source: `packages/ui/src/animated/paper-kit/PaperKit.tsx`
+- Props: `surface` ("paper"), `tint` ("butter"), `tape` ("top"), `tapeColor` ("plain"), `border` ("rough"), `tilt` (0), `hoverStraighten` (false), `shadow` ("soft"), `dogEar` (false), `clip` (false), `marginLine` (false), `holes` (false), `seed` (7)
+
+### Washi Tape — `washi-tape`
+
+A strip of see-through washi tape with torn zigzag ends, to stick down anything in a relative parent. Ten patterns: pastel stripes, dots, diagonals, pinstripe, thin stripes, solid peach, masking tape, kraft, gingham and a little grid.
+
+- Install: `npx shadcn@latest add https://www.voidui.in/r/washi-tape.json`
+- Depends on: `framer-motion`
+- Source: `packages/ui/src/animated/paper-kit/PaperKit.tsx`
+- Props: `color` ("peach"), `width` (96), `rotate` (-4)
+
+### Highlighter — `highlighter`
+
+A pastel highlighter swipe that draws itself in under a word when it scrolls into view, slightly crooked and multiplied into the paper like real ink. Put it inside a relative span next to the word.
+
+- Install: `npx shadcn@latest add https://www.voidui.in/r/highlighter.json`
+- Depends on: `framer-motion`
+- Source: `packages/ui/src/animated/paper-kit/PaperKit.tsx`
+- Props: `color` ("lavender"), `seed` (3)
+
+### Sticker — `sticker`
+
+A die-cut sticker chip: pastel fill, thick white border and a soft shadow, stuck on at a slight angle. For skills, tags and little badges on paper.
+
+- Install: `npx shadcn@latest add https://www.voidui.in/r/sticker.json`
+- Depends on: `framer-motion`
+- Source: `packages/ui/src/animated/paper-kit/PaperKit.tsx`
+- Props: `label` ("open to work"), `tint` ("blush"), `tilt` (-3)
+
+### Pencil Rule — `pencil-rule`
+
+A hand-drawn divider: a faint pencil line that wobbles a little, seeded so each rule on the page is different but stable between renders. Takes its colour from currentColor.
+
+- Install: `npx shadcn@latest add https://www.voidui.in/r/pencil-rule.json`
+- Depends on: `framer-motion`
+- Source: `packages/ui/src/animated/paper-kit/PaperKit.tsx`
+- Props: `seed` (5)
+
+### Torn Edge — `torn-edge`
+
+A ragged torn-paper edge for the top or bottom of a band, so a section looks ripped off a pad. Colour comes from currentColor; flip it for the top edge.
+
+- Install: `npx shadcn@latest add https://www.voidui.in/r/torn-edge.json`
+- Depends on: `framer-motion`
+- Source: `packages/ui/src/animated/paper-kit/PaperKit.tsx`
+- Props: `seed` (11), `color` ("#fbf6ec")
+
+### Ink Wash Progress — `ink-wash-progress`
+
+Scroll progress as a watercolour wash along the top edge of the screen. The pigment shifts blush, lavender, peach, sage, butter down the page, the edge bleeds through an SVG displacement filter, and a darker bloom pools where the brush is. Mount it once in the root layout, or pass a container ref to track a scroll box.
+
+- Install: `npx shadcn@latest add https://www.voidui.in/r/ink-wash-progress.json`
+- Depends on: `framer-motion`
+- Source: `packages/ui/src/animated/paper-kit/PaperKit.tsx`
+
+### Handy Scroll — `handy-scroll`
+
+A pencil-drawn ruler on the right edge that tracks where you are on the page. Every section marked data-handy gets a longer tick, the tick under the scroll position stretches out in rose ink, and a notched paper tag in handwriting names the section you're reading. Hover a section tick to see its name, click it to scroll there. Measures on body resize, never on scroll. Pass a container ref to track a scroll box; selector, watch (the pathname) and className are also props.
+
+- Install: `npx shadcn@latest add https://www.voidui.in/r/handy-scroll.json`
+- Depends on: `framer-motion`
+- Source: `packages/ui/src/animated/paper-kit/HandyScroll.tsx`
+- Props: `ticks` (46), `gap` (7), `offset` (0.3), `idleMs` (1400)
+
+### Shelf Books — `shelf-books`
+
+Real 3D books standing spine-out on a kraft plank, each at its true size: give a book its trim width, height and spine thickness in inches and it is drawn at that scale (ppi). Each book is one preserve-3d box with a front cover (an image, or a typeset one in the book's colours), back cover, a rounded spine that reads top to bottom, and a page block with uneven page edges; hardcovers get boards that overhang the pages, paperbacks sit flush. They drop onto the shelf one after another as the row scrolls into view; hovering, focusing or tapping a spine slides the book forward, lifts it and turns it to show the cover while its slot widens. Spines vary in thickness. dimmed fades books back without moving them; onPick reports the pulled-out index.
+
+- Install: `npx shadcn@latest add https://www.voidui.in/r/shelf-books.json`
+- Depends on: `framer-motion`
+- Source: `packages/ui/src/animated/paper-kit/ShelfBooks.tsx`
+- Props: `ppi` (30), `plank` (true), `genre` ("all")
+
+### Sketch Map — `sketch-map`
+
+A world map drawn in pencil on cream paper. Coastlines wobble through an feTurbulence displacement filter, the sea carries little wave marks over a faint dashed graticule, and any country can be coloured in a pastel with pencil hatching on top. Places (real lon/lat) get a map pin, a pulsing you-are-here dot, a heart or a star, each with a handwritten label haloed in paper; dashed routes arc between them, draw themselves in and can fly a paper plane on a loop. Hovering or focusing a marker opens a paper tag with its note. Shows the whole world, fits to a set of countries (focus={["India"]}) or to any [[w, s], [e, n]] box. Country shapes come from world-atlas through topojson-client and d3-geo; every projected number is rounded to one decimal so server and client markup match.
+
+- Install: `npx shadcn@latest add https://www.voidui.in/r/sketch-map.json`
+- Depends on: `framer-motion`, `d3-geo`, `topojson-client`, `world-atlas`
+- Source: `packages/ui/src/animated/paper-kit/SketchMap.tsx`
+- Props: `view` ("world"), `projection` ("equalEarth"), `graticule` (true), `countryLabels` (false), `hideAntarctica` (true)
+
 ### Now Playing Card — `now-playing-card`
 
 A Spotify-style vinyl player card powered by Last.fm API that dynamically retrieves real-time listening history with vinyl spin animations.
@@ -1807,6 +2022,33 @@ A Spotify-style vinyl player card powered by Last.fm API that dynamically retrie
 - Depends on: `react-icons`
 - Source: `packages/ui/src/animated/NowPlayingCard.tsx`
 - Props: `song`, `className`
+
+### Turntable Card — `turntable-card`
+
+Your listening on a machined turntable, live from Spotify. While a song plays the record spins and the arm sits on it; hover and the deck slides aside, the arm swings in and earlier plays rise into view. TurntableCardLive polls an endpoint returning { user, tracks } (see /api/recent-tracks in the docs).
+
+- Install: `npx shadcn@latest add https://www.voidui.in/r/turntable-card.json`
+- Depends on: `framer-motion`
+- Source: `packages/ui/src/animated/turntable-card/TurntableCard.tsx`
+- Props: `tracks`, `variant` ("default"), `user`, `history` (3), `open`, `refreshInterval` (15000)
+
+### Split-Flap Board — `split-flap-board`
+
+Your latest commit on a split-flap board, live from GitHub. Each flap falls under gravity and bounces off the stop, cells turn through the alphabet to their letter and settle at their own pace, and the light from above shades every fall. Hover and the rows below turn over to the commits before. SplitFlapBoardLive polls an endpoint returning { user, commits } (see /api/recent-commits in the docs).
+
+- Install: `npx shadcn@latest add https://www.voidui.in/r/split-flap-board.json`
+- Depends on: `framer-motion`
+- Source: `packages/ui/src/animated/split-flap-board/SplitFlapBoard.tsx`
+- Props: `commits`, `user`, `history` (3), `open`, `refreshInterval` (60000)
+
+### Ticket Printer — `ticket-printer`
+
+Your last deploy on a train ticket hanging out of a printer, stamped OK. Hover and it feeds out the tickets before, perforated and curling a little more under their weight. A new deploy prints live, line by line in the jerky steps of a thermal head, gets stamped, and the ticket below tears off along the perforation; a failed build prints in red. TicketPrinterLive polls an endpoint returning { source, project, deploys } (see /api/recent-deploys in the docs, backed by Vercel or GitHub Actions).
+
+- Install: `npx shadcn@latest add https://www.voidui.in/r/ticket-printer.json`
+- Depends on: `framer-motion`
+- Source: `packages/ui/src/animated/ticket-printer/TicketPrinter.tsx`
+- Props: `deploys`, `source` ("vercel"), `history` (3), `open`, `refreshInterval` (30000)
 
 ### Wheel Picker — `wheel-picker`
 
@@ -1995,6 +2237,15 @@ Polaroid prints scattered down a table that develop as you scroll: murky chemist
 - Source: `packages/ui/src/animated/PolaroidDevelop.tsx`
 - Props: `title` ("Let them develop."), `subtitle` ("Scroll slowly. Every photo takes a moment to come back."), `eyebrow` ("Roll 07 · Summer"), `font` ("caveat"), `inkColor` ("#22304f"), `tableColor` ("#17140f"), `maxTilt` (6), `drift` (1), `redevelop` (false)
 
+### Portfolio ID Card — `portfolio-id-card`
+
+A two-sided laminated ID card. The front has a script name, typewriter details, a taped photo over a starburst, a holographic seal and a pen signature; the back is covered in vinyl and die-cut stickers over a Spotify code. It tilts toward the pointer in 3D, springs back on leave, and a glare tracks the pointer across the laminate. Click to flip. The lanyard slot is a real hole.
+
+- Install: `npx shadcn@latest add https://www.voidui.in/r/portfolio-id-card.json`
+- Depends on: `framer-motion`
+- Source: `packages/ui/src/animated/PortfolioIdCard.tsx`
+- Props: `name` ("Ajinkya Dharkar"), `greeting` ("hello my name is..."), `birthday` ("27.1.2004"), `position` ("design engineer, developer,\ncurious bitch, part-time thinker"), `expiry` ("never.ever"), `seal` ("VERIFIED\nHUMAN"), `quote` ("दया ही दुःख का कारण"), `photoSrc` ("/portfolio-id-card/photo.png"), `signatureSrc` ("/portfolio-id-card/signature.png"), `cardColor` ("#15643f"), `maxWidth` (680), `maxTilt` (12), `shine` (true), `defaultFlipped` (false)
+
 ### Breathing Scale Card — `breathing-scale-card`
 
 An ambient scale card component featuring overshooting corner border lines, a soft vignette mask, breathing backlight glows, and sweeping geometric pattern animations.
@@ -2078,10 +2329,10 @@ A monochrome dotted WebGL globe on cobe, in three variants: minimal landmass; ci
 
 ### Bento Grid — `bento-grid`
 
-A dark Bento Grid with Inter typography, unboxed brand icons, and beveled or radiant card variants.
+A feature bento built from faux product UI in the void material: a deploy terminal hero, a cold-start stat, a ⌘K palette, an edge-replica diagram, a machined autoscale dial, stack keycaps and a rollback scrubber, each playing one beat as it scrolls in.
 
 - Install: `npx shadcn@latest add https://www.voidui.in/r/bento-grid.json`
-- Depends on: `framer-motion`, `devicons-react`
+- Depends on: `devicons-react`, `lucide-react`
 - Source: `packages/ui/src/animated/BentoGrid.tsx`
 - Props: `variant` ("beveled")
 
@@ -2155,6 +2406,30 @@ A dark grid with decorative tech icons and a dual-layer mouse-following spotligh
 - Source: `packages/ui/src/backgrounds/SpotlightGrid.tsx`
 - Props: `children`
 
+### Ascii Field — `ascii-field`
+
+Glowing ribbons of light rendered as a terminal: every cell is a monospace character picked from a brightness ramp ( .:-=+*#%@), coloured in OKLCH by the hue of the light under it, with faint scanlines and the odd glitching character. The cursor lights up the field around it.
+
+- Install: `npx shadcn@latest add https://www.voidui.in/r/ascii-field.json`
+- Source: `packages/ui/src/backgrounds/AsciiField.tsx`
+- Props: `palette` ("spectrum"), `hue` (230), `hueSpread` (150), `characters` (" .:-=+*#%@"), `cellSize` (14), `intensity` (1), `speed` (1), `mouseReactivity` (1), `glitch` (1), `scanlines` (true), `clearing` (0.65), `className`
+
+### Topographic Map — `topographic-map`
+
+A slowly drifting terrain drawn as survey contour lines, with heavier index contours, a faint survey grid and crosshair ticks. The cursor raises a hill under it, tinted in the accent colour and marked with a survey point; when the pointer is away the hill wanders on its own.
+
+- Install: `npx shadcn@latest add https://www.voidui.in/r/topographic-map.json`
+- Source: `packages/ui/src/backgrounds/TopographicMap.tsx`
+- Props: `theme` ("dark"), `levels` (30), `lineWidth` (1), `lineOpacity` (0.55), `scale` (1), `speed` (1), `hillHeight` (0.28), `hillRadius` (150), `idle` (0.5), `grid` (true), `clearing` (0.6), `className`
+
+### Hand Drawn Hatching — `hand-drawn-hatching`
+
+A drifting shadow field drawn the way an illustrator shades with a pen: up to four layers of cross-hatching, each stroke wobbling, tapering and lifting off the paper, with hand-animated line boil. A lamp clears the shading: it follows the pointer and drifts on its own when idle, and a soft clearing keeps the middle bare for hero content.
+
+- Install: `npx shadcn@latest add https://www.voidui.in/r/hand-drawn-hatching.json`
+- Source: `packages/ui/src/backgrounds/HandDrawnHatching.tsx`
+- Props: `paper` ("light"), `accentColor` ("#D97757"), `accentAmount` (0.6), `density` (7), `lineWeight` (1), `wobble` (1), `boil` (8), `speed` (1), `contrast` (1), `layers` (4), `mouseReactivity` (1), `idle` (0.6), `clearing` (0.7), `className`
+
 ### Lumina Wave — `lumina-wave`
 
 An atmospheric WebGL background rendering undulating wave patterns resembling an aurora, featuring interactive mouse-bending and color personalization.
@@ -2177,4 +2452,16 @@ A full-screen canvas of faint, slowly mutating characters. Clicking or tapping a
 
 - Install: `npx shadcn@latest add https://www.voidui.in/r/matrix-ripple-background.json`
 - Source: `packages/ui/src/animated/matrix-ripple-background.tsx`
+
+---
+
+## Templates
+
+### Developer Portfolio — `developer-portfolio`
+
+A developer portfolio template fusing three portfolios: three-column layout with dashed rails, bracketed section titles in the left column and a sticky right index with search, theme and what you are building. Cover and avatar hero with bullet intro, featured X/community cards, icon info rows and live local time; skills marquee; dotted experience timeline with Active/Done pills; wide project cards; achievements; flat GitHub graph; blog with summaries; light/dark theme and Ctrl+K search. All content comes from one typed data prop.
+
+- Install: `npx shadcn@latest add https://www.voidui.in/r/developer-portfolio.json`
+- Depends on: `lucide-react`, `react-icons`, `framer-motion`, `roughjs`, `rough-notation`, `opentype.js`
+- Source: `packages/ui/src/templates/developer-portfolio/DeveloperPortfolio.tsx`
 

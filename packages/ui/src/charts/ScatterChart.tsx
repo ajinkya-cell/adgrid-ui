@@ -5,7 +5,9 @@ import { ChartCard, ChartTray, type ChartCardProps } from "./ChartCard";
 import { ChartTooltip } from "./ChartTooltip";
 import { XLabels, YGrid, labelWidth } from "./axes";
 import { useTween, useWidth } from "./hooks";
-import { clamp, compact, linear, niceDomain, tone } from "./scale";
+import { clamp, compact, linear, niceDomain } from "./scale";
+import { useChartPalette } from "./theme";
+import { TrayState, useSeriesState, type SeriesStateProps } from "./style";
 
 // Two measures against each other, one pearl per record. The first series is solid popout
 // pearls, the second hollow rings, later ones smaller and dimmer, and each pearl sits in a 2px ring
@@ -27,7 +29,7 @@ export interface ScatterSeries {
   points: ScatterPoint[];
 }
 
-export interface ScatterChartProps extends Omit<ChartCardProps, "legend" | "table" | "children"> {
+export interface ScatterChartProps extends Omit<ChartCardProps, "legend" | "table" | "children">, SeriesStateProps {
   series: ScatterSeries[];
   xLabel?: string;
   yLabel?: string;
@@ -41,6 +43,8 @@ export interface ScatterChartProps extends Omit<ChartCardProps, "legend" | "tabl
   formatY?: (v: number) => string;
   formatZ?: (v: number) => string;
   animateOnMount?: boolean;
+  /** A dashed least-squares line through each visible series, in its own shade. */
+  trendLine?: boolean;
 }
 
 const PAD = { r: 14, t: 14, b: 28 };
@@ -59,13 +63,22 @@ export const ScatterChart = forwardRef<HTMLDivElement, ScatterChartProps>(functi
     formatY = compact,
     formatZ = compact,
     animateOnMount = true,
+    trendLine = false,
+    interactiveLegend,
+    hiddenSeries,
+    pinnedSeries,
+    onSeriesToggle,
+    onSeriesPin,
     ...card
   },
   ref
 ) {
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  const pal = useChartPalette(card.palette);
   const labelId = `${uid}-label`;
   const [plotRef, width] = useWidth<HTMLDivElement>();
+  const loading = !!card.loading;
+  const ss = useSeriesState(series.map((s) => s.key), { interactiveLegend, hiddenSeries, pinnedSeries, onSeriesToggle, onSeriesPin });
   const all = series.flatMap((s, si) => s.points.map((p, pi) => ({ ...p, si, pi })));
   const coords = useTween(all.flatMap((p) => [p.x, p.y]), false);
   const [grow] = useTween([1], animateOnMount, 1.1);
@@ -95,7 +108,8 @@ export const ScatterChart = forwardRef<HTMLDivElement, ScatterChartProps>(functi
     const py = e.clientY - rect.top;
     let best = -1;
     let bestD = 28;
-    all.forEach((_, k) => {
+    all.forEach((p, k) => {
+      if (ss.isHidden(series[p.si].key)) return;
       const d = Math.hypot(xAt(coords[k * 2]) - px, yAt(coords[k * 2 + 1]) - py);
       if (d < bestD) {
         bestD = d;
@@ -110,14 +124,26 @@ export const ScatterChart = forwardRef<HTMLDivElement, ScatterChartProps>(functi
       {...card}
       ref={ref}
       labelId={labelId}
-      legend={legend && series.length > 1 ? series.map((s, si) => ({ label: s.label, tone: toneOf(si), mark: "dot" as const })) : undefined}
+      legend={
+        legend && series.length > 1
+          ? series.map((s, si) => ({
+              label: s.label,
+              tone: toneOf(si),
+              mark: "dot" as const,
+              ...(ss.interactive
+                ? { hidden: ss.isHidden(s.key), pinned: ss.pinned === s.key, onToggle: () => ss.toggle(s.key), onPin: () => ss.pin(s.key) }
+                : null),
+            }))
+          : undefined
+      }
       table={{
         columns: ["Series", xLabel, yLabel, ...(zMax > 0 ? [zLabel] : [])],
         rows: all.map((p) => [p.label ?? series[p.si].label, formatX(p.x), formatY(p.y), ...(zMax > 0 ? [formatZ(p.z ?? 0)] : [])]),
       }}
     >
       <ChartTray ref={plotRef} style={{ height }} role="img" aria-labelledby={card.label ? labelId : undefined}>
-        {width > 0 && (
+        {(loading || all.length === 0) && <TrayState loading={loading} text={card.emptyText} />}
+        {width > 0 && !loading && all.length > 0 && (
           <svg width={width} height={height} className="absolute inset-0 block overflow-visible">
             <YGrid ticks={yd.ticks} y={yAt} x0={padL} x1={width - PAD.r} format={formatY} grid={grid} />
             {grid &&
@@ -147,11 +173,43 @@ export const ScatterChart = forwardRef<HTMLDivElement, ScatterChartProps>(functi
               </g>
             )}
 
+            {trendLine &&
+              !loading &&
+              series.map((s, si) => {
+                if (ss.isHidden(s.key) || s.points.length < 2) return null;
+                // Least squares, clipped to the series' own x range.
+                const ps = s.points;
+                const mx = ps.reduce((a, p) => a + p.x, 0) / ps.length;
+                const my = ps.reduce((a, p) => a + p.y, 0) / ps.length;
+                const sxx = ps.reduce((a, p) => a + (p.x - mx) ** 2, 0);
+                if (!sxx) return null;
+                const slope = ps.reduce((a, p) => a + (p.x - mx) * (p.y - my), 0) / sxx;
+                const x0 = Math.min(...ps.map((p) => p.x));
+                const x1 = Math.max(...ps.map((p) => p.x));
+                const yOf = (x: number) => my + slope * (x - mx);
+                return (
+                  <line
+                    key={`trend-${s.key}`}
+                    aria-hidden
+                    x1={xAt(x0)}
+                    y1={yAt(yOf(x0))}
+                    x2={xAt(x1)}
+                    y2={yAt(yOf(x1))}
+                    stroke={pal.tone(toneOf(si)).stroke}
+                    strokeOpacity={0.55 * grow}
+                    strokeWidth="1.25"
+                    strokeDasharray="5 4"
+                    strokeLinecap="round"
+                    style={{ opacity: ss.opacity(s.key), transition: "opacity 250ms cubic-bezier(0.22, 1, 0.36, 1)" }}
+                  />
+                );
+              })}
+
             {/* Later series underneath. Each pearl grows in, left to right. */}
             {[...all.keys()].reverse().map((k) => {
               const p = all[k];
               const ti = toneOf(p.si);
-              const t = tone(ti);
+              const t = pal.tone(ti);
               const xf = (p.x - xd.min) / (xd.max - xd.min || 1);
               const g = clamp(grow * 1.6 - xf * 0.6, 0, 1);
               const r = radius(p.z, p.si) * g + (activeKey === k ? 1.5 : 0);
@@ -160,12 +218,12 @@ export const ScatterChart = forwardRef<HTMLDivElement, ScatterChartProps>(functi
               const y = yAt(coords[k * 2 + 1]);
               const dim = activeKey != null && activeKey !== k;
               return (
-                <g key={k} style={{ opacity: dim ? 0.5 : 1 }} className="transition-opacity duration-150">
+                <g key={k} style={{ opacity: dim ? Math.min(0.5, ss.opacity(series[p.si].key)) : ss.opacity(series[p.si].key) }} className="transition-opacity duration-150">
                   <circle cx={x} cy={y} r={r + 2} fill="#0c0c0d" />
                   {ti % 2 === 1 ? (
                     <circle cx={x} cy={y} r={Math.max(0.5, r - 0.75)} fill="#0c0c0d" stroke={t.stroke} strokeWidth="1.5" />
                   ) : (
-                    <circle cx={x} cy={y} r={r} fill={ti === 0 ? "#f5f5f5" : t.fill} />
+                    <circle cx={x} cy={y} r={r} fill={ti === 0 ? pal.pearl : t.fill} />
                   )}
                 </g>
               );
@@ -183,7 +241,7 @@ export const ScatterChart = forwardRef<HTMLDivElement, ScatterChartProps>(functi
             />
           </svg>
         )}
-        {tooltip && width > 0 && (
+        {tooltip && width > 0 && !loading && (
           <ChartTooltip
             open={active != null}
             x={active ? xAt(active.x) : 0}

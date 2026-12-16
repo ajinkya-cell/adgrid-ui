@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { AreaChart, LineChart } from "@ui/charts/LineChart";
 import { BarChart } from "@ui/charts/BarChart";
 import { ChartCard, type ChartSize } from "@ui/charts/ChartCard";
@@ -9,6 +9,9 @@ import { RadarChart } from "@ui/charts/RadarChart";
 import { RadialBarChart } from "@ui/charts/RadialBarChart";
 import { ScatterChart } from "@ui/charts/ScatterChart";
 import { Sparkline } from "@ui/charts/Sparkline";
+import { ChartTheme } from "@ui/charts/theme";
+import type { ChartFillStyle, ChartPattern } from "@ui/charts/style";
+import { PALETTE_BASE, type ChartPaletteInput, type ChartPaletteName } from "@ui/charts/palettes";
 
 // The /present showcase for the charts: a quiet product dashboard where every chart type appears
 // once, with real-looking numbers. The tweaker can focus one type, and "shuffle" swaps in a second
@@ -121,6 +124,64 @@ const pctDelta = (series: number[]) => {
 
 type ChartType = "all" | "line" | "area" | "bar" | "stacked" | "horizontal" | "donut" | "radar" | "scatter" | "radial" | "sparkline";
 
+const CATEGORICAL: ChartPaletteName[] = ["amber", "sky", "violet", "emerald"];
+const SWITCHER: { name: string; label: string }[] = [
+  { name: "mono", label: "Mono" },
+  { name: "amber", label: "Amber" },
+  { name: "emerald", label: "Emerald" },
+  { name: "sky", label: "Sky" },
+  { name: "violet", label: "Violet" },
+  { name: "rose", label: "Rose" },
+  { name: "lime", label: "Lime" },
+  { name: "categorical", label: "Categorical" },
+];
+
+/** A row of colour chips that re-themes the whole dashboard. */
+function PaletteSwitcher({ value, onChange }: { value: string; onChange: (name: string) => void }) {
+  const current = SWITCHER.find((p) => p.name === value)?.label ?? `Custom ${value}`;
+  return (
+    <div className="mb-4 flex items-center justify-between gap-3">
+      <div
+        role="radiogroup"
+        aria-label="Chart palette"
+        className="flex items-center gap-1 rounded-full border border-white/[0.06] bg-[#0c0c0d] p-1 shadow-[inset_0_1px_3px_rgba(0,0,0,0.8),0_1px_0_rgba(255,255,255,0.04)]"
+      >
+        {SWITCHER.map((p) => {
+          const on = p.name === value;
+          const bg =
+            p.name === "categorical"
+              ? `conic-gradient(${CATEGORICAL.map((c, i) => `${PALETTE_BASE[c]} ${i * 25}% ${(i + 1) * 25}%`).join(", ")})`
+              : PALETTE_BASE[p.name as ChartPaletteName];
+          return (
+            <button
+              key={p.name}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              aria-label={p.label}
+              title={p.label}
+              onClick={() => onChange(p.name)}
+              className={
+                "grid size-7 place-items-center rounded-full outline-none transition-colors duration-150 focus-visible:outline focus-visible:outline-1 focus-visible:outline-white/40 " +
+                (on ? "bg-white/[0.07]" : "hover:bg-white/[0.04]")
+              }
+            >
+              <span
+                aria-hidden
+                className="size-3.5 rounded-full shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_1px_2px_rgba(0,0,0,0.6)] transition-transform duration-150"
+                style={{ background: bg, transform: on ? "scale(1.12)" : undefined, opacity: on ? 1 : 0.7 }}
+              />
+            </button>
+          );
+        })}
+      </div>
+      <span className="text-xs text-neutral-500">
+        Palette <span className="text-neutral-300">{current}</span>
+      </span>
+    </div>
+  );
+}
+
 export function ChartsDemo(props: Record<string, unknown>) {
   const type = (props.type as ChartType) ?? "all";
   const curve = (props.curve as "smooth" | "linear") ?? "smooth";
@@ -130,24 +191,98 @@ export function ChartsDemo(props: Record<string, unknown>) {
   const deltas = (props.deltas as boolean) ?? false;
   const focusSize = ((props.size as ChartSize) ?? "lg") as ChartSize;
   const d = useMemo(() => build(shuffle ? 7 : 0), [shuffle]);
+  // "categorical" shows one hue per series; any other name is shades of one hue.
+  const propPalette = (props.palette as string) ?? "mono";
+  const customColor = ((props.customColor as string) ?? "#ff8a3d").trim();
+  // The switcher row above the dashboard re-themes everything at once; changing the panel wins
+  // again. Palette "custom" builds shades from the colour picker.
+  const [picked, setPicked] = useState<string | null>(null);
+  useEffect(() => setPicked(null), [propPalette, customColor]);
+  const paletteName = picked ?? (propPalette === "custom" && /^#[0-9a-f]{6}$/i.test(customColor) ? customColor : propPalette);
+  const palette: ChartPaletteInput =
+    paletteName === "categorical" ? CATEGORICAL : paletteName.startsWith("#") ? (paletteName as `#${string}`) : (paletteName as ChartPaletteName);
 
   const all = type === "all";
   const size: ChartSize = all ? "fluid" : focusSize;
-  const shared = { grid, legend, size };
-  const revenueNow = d.revenue[d.revenue.length - 1].thisYear;
+  // Phase 2 looks and states, shared by every chart.
+  const look = {
+    pattern: (props.pattern as ChartPattern) ?? "none",
+    fillStyle: (props.fillStyle as ChartFillStyle) ?? "flat",
+    loading: (props.loading as boolean) ?? false,
+  };
+  const followValue = (props.followValue as boolean) ?? false;
+  const shared = { grid, legend, size, ...look };
+  // Phase 3 line options, demoed on the revenue chart.
+  const lineOpts = {
+    badge: (props.badge as boolean) ?? false,
+    pulse: (props.pulse as boolean) ?? false,
+    scrubDim: (props.scrubDim as boolean) ?? false,
+    exaggerate: (props.exaggerate as boolean) ?? false,
+    enter: (props.enter as "rise" | "draw" | "none") ?? "rise",
+  };
+  const showRef = (props.referenceLine as boolean) ?? false;
+  // Phase 4: bars, donut and rings.
+  const barOpts = {
+    sort: (props.sort as "none" | "asc" | "desc") ?? "none",
+    valueLabels: (props.valueLabels as boolean) ?? false,
+    radius: (props.radius as number) ?? 4,
+  };
+  const highlightDay = (props.highlight as boolean) ? "Fri" : undefined;
+  const donutOpts = { sortSlices: (props.sortSlices as boolean) ?? false, padAngle: (props.padAngle as number) || undefined };
+  // Phase 5: radar, scatter and sparklines.
+  const radarOpts = { web: (props.web as "polygon" | "circle") ?? "polygon", levelLabels: (props.levelLabels as boolean) ?? false };
+  const trendLine = (props.trendLine as boolean) ?? false;
+  const sparkOpts = {
+    badge: (props.sparkBadge as boolean) ?? false,
+    pulse: (props.sparkPulse as boolean) ?? false,
+    extremes: (props.sparkExtremes as boolean) ?? false,
+  };
+  const ringOpts = { tip: (props.ringTip as boolean) ?? false, trackPattern: (props.trackPattern as boolean) ?? false };
+  const showNotes = (props.annotations as boolean) ?? false;
+  // Live data: a new month lands every two seconds, up to two years, then it starts over.
+  const live = (props.liveData as boolean) ?? false;
+  const [extra, setExtra] = useState<{ month: string; thisYear: number; lastYear: number }[]>([]);
+  useEffect(() => {
+    if (!live) {
+      setExtra([]);
+      return;
+    }
+    const id = setInterval(() => {
+      setExtra((xs) => {
+        if (xs.length >= 12) return [];
+        const prev = xs[xs.length - 1] ?? d.revenue[d.revenue.length - 1];
+        const k = xs.length + 1;
+        return [
+          ...xs,
+          {
+            month: `M${12 + k}`,
+            thisYear: Math.max(20, prev.thisYear + (Math.sin(k * 1.7) * 6 + 2.5)),
+            lastYear: Math.max(15, prev.lastYear + (Math.cos(k * 1.3) * 3 + 1.5)),
+          },
+        ];
+      });
+    }, 2000);
+    return () => clearInterval(id);
+  }, [live, d]);
+  const revenueData = extra.length ? [...d.revenue, ...extra] : d.revenue;
+  const revenueNow = revenueData[revenueData.length - 1].thisYear;
   const latencyNow = d.latency[d.latency.length - 1].p50;
 
   const charts: Record<Exclude<ChartType, "all">, ReactNode> = {
     area: (
       <AreaChart
         {...shared}
+        followValue={followValue}
         label="Revenue"
         description="Monthly recurring, thousands of dollars"
         value={`$${revenueNow.toFixed(1)}k`}
-        valueCaption="December"
+        valueCaption={extra.length ? String(revenueData[revenueData.length - 1].month) : "December"}
         delta={deltas ? pctDelta(d.revenue.map((r) => r.thisYear)) : undefined}
-        data={d.revenue}
+        data={revenueData}
         xKey="month"
+        {...lineOpts}
+        referenceLines={showRef ? [{ value: 70, label: "Target $70k" }] : undefined}
+        annotations={showNotes ? [{ x: "Apr", label: "Launch" }, { x: "Sep", label: "Pricing" }] : undefined}
         series={[
           { key: "thisYear", label: "This year" },
           { key: "lastYear", label: "Last year" },
@@ -159,6 +294,8 @@ export function ChartsDemo(props: Record<string, unknown>) {
     ),
     donut: (
       <DonutChart
+        {...look}
+        {...donutOpts}
         size={size}
         legend={legend}
         label="Traffic sources"
@@ -172,10 +309,13 @@ export function ChartsDemo(props: Record<string, unknown>) {
     bar: (
       <BarChart
         {...shared}
+        {...barOpts}
+        followValue={followValue}
         label="Signups"
         description="This week against last"
         data={d.signups}
         xKey="day"
+        highlight={highlightDay}
         series={[
           { key: "thisWeek", label: "This week" },
           { key: "lastWeek", label: "Last week" },
@@ -185,6 +325,8 @@ export function ChartsDemo(props: Record<string, unknown>) {
     ),
     radial: (
       <RadialBarChart
+        {...look}
+        {...ringOpts}
         size={size}
         label="Quarterly goals"
         description="Progress to target"
@@ -196,6 +338,8 @@ export function ChartsDemo(props: Record<string, unknown>) {
     ),
     radar: (
       <RadarChart
+        {...look}
+        {...radarOpts}
         size={size}
         legend={legend}
         label="Plan comparison"
@@ -213,6 +357,7 @@ export function ChartsDemo(props: Record<string, unknown>) {
     line: (
       <LineChart
         {...shared}
+        followValue={followValue}
         label="API latency"
         description="Milliseconds, last 24 hours"
         value={`${latencyNow} ms`}
@@ -232,6 +377,7 @@ export function ChartsDemo(props: Record<string, unknown>) {
     scatter: (
       <ScatterChart
         {...shared}
+        trendLine={trendLine}
         label="Deals closed"
         description="Size against time to close"
         series={[
@@ -248,6 +394,8 @@ export function ChartsDemo(props: Record<string, unknown>) {
     horizontal: (
       <BarChart
         {...shared}
+        {...barOpts}
+        followValue={followValue}
         label="Top pages"
         description="Views, last 7 days"
         orientation="horizontal"
@@ -260,6 +408,8 @@ export function ChartsDemo(props: Record<string, unknown>) {
     stacked: (
       <BarChart
         {...shared}
+        {...barOpts}
+        followValue={followValue}
         label="Accounts by plan"
         description="Active accounts at month end"
         stacked
@@ -273,17 +423,23 @@ export function ChartsDemo(props: Record<string, unknown>) {
         height={200}
       />
     ),
-    sparkline: <KpiTiles d={d} size={size} deltas={deltas} />,
+    sparkline: <KpiTiles sparkOpts={sparkOpts} d={d} size={size} deltas={deltas} />,
   };
 
   if (!all) {
-    return <div className="flex w-full justify-center p-6">{charts[type] ?? charts.area}</div>;
+    return (
+      <ChartTheme palette={palette}>
+        <div className="flex w-full justify-center p-6">{charts[type] ?? charts.area}</div>
+      </ChartTheme>
+    );
   }
 
   return (
+    <ChartTheme palette={palette}>
     <div className="@container w-full max-w-[1120px] p-2 sm:p-6">
+      <PaletteSwitcher value={paletteName} onChange={setPicked} />
       <div className="grid grid-cols-1 gap-4 @3xl:grid-cols-6 [&>div>*]:h-full">
-        <KpiTiles d={d} size="fluid" deltas={deltas} />
+        <KpiTiles sparkOpts={sparkOpts} d={d} size="fluid" deltas={deltas} />
         <div className="@3xl:col-span-4">{charts.area}</div>
         <div className="@3xl:col-span-2">{charts.donut}</div>
         <div className="@3xl:col-span-2">{charts.bar}</div>
@@ -295,10 +451,13 @@ export function ChartsDemo(props: Record<string, unknown>) {
         <div className="@3xl:col-span-6">{charts.stacked}</div>
       </div>
     </div>
+    </ChartTheme>
   );
 }
 
-function KpiTiles({ d, size, deltas }: { d: ReturnType<typeof build>; size: ChartSize; deltas: boolean }) {
+type SparkOpts = { badge: boolean; pulse: boolean; extremes: boolean };
+
+function KpiTiles({ d, size, deltas, sparkOpts }: { d: ReturnType<typeof build>; size: ChartSize; deltas: boolean; sparkOpts: SparkOpts }) {
   const { users, churn, requests } = d.kpi;
   const tiles = (
     <>
@@ -309,7 +468,7 @@ function KpiTiles({ d, size, deltas }: { d: ReturnType<typeof build>; size: Char
         value={Math.round(users[users.length - 1] * 1000).toLocaleString("en-US")}
         delta={deltas ? pctDelta(users) : undefined}
       >
-        <Sparkline className="mt-4" data={users} variant="area" label="Active users over 12 months" />
+        <Sparkline className="mt-4" data={users} variant="area" {...sparkOpts} label="Active users over 12 months" />
       </ChartCard>
       <ChartCard
         size={size}
@@ -320,7 +479,7 @@ function KpiTiles({ d, size, deltas }: { d: ReturnType<typeof build>; size: Char
         formatDelta={(v) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(2)} pts`}
         higherIsBetter={false}
       >
-        <Sparkline className="mt-4" data={churn} label="Churn over 12 months" />
+        <Sparkline className="mt-4" data={churn} {...sparkOpts} formatValue={(v) => `${v.toFixed(1)}%`} label="Churn over 12 months" />
       </ChartCard>
       <ChartCard
         size={size}
@@ -329,7 +488,7 @@ function KpiTiles({ d, size, deltas }: { d: ReturnType<typeof build>; size: Char
         value={`${requests[requests.length - 1].toFixed(1)}M`}
         delta={deltas ? pctDelta(requests) : undefined}
       >
-        <Sparkline className="mt-4" data={requests} variant="bar" label="API requests over 12 days" />
+        <Sparkline className="mt-4" data={requests} variant="bar" badge={sparkOpts.badge} label="API requests over 12 days" />
       </ChartCard>
     </>
   );

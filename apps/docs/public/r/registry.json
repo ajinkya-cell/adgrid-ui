@@ -2304,10 +2304,183 @@
       ]
     },
     {
+      "name": "live-chart",
+      "type": "registry:ui",
+      "title": "Live Chart",
+      "description": "A line that scrolls in real time, drawn on a canvas. The right edge is now: the time axis slides left every frame on round clock times, the y-axis eases to fit what's on screen, and the tip eases toward each new value instead of jumping. A value pill rides the tip with a momentum arrow, a ring breathes around it while live, and time-window buttons sit in the header. Pause freezes the axis; hover reads any past point.",
+      "dependencies": [
+        "framer-motion"
+      ],
+      "files": [
+        {
+          "path": "components/ui/live-chart/index.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "components/ui/live-chart/scale.ts",
+          "type": "registry:ui"
+        },
+        {
+          "path": "components/ui/live-chart/hooks.ts",
+          "type": "registry:ui"
+        },
+        {
+          "path": "components/ui/live-chart/axes.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "components/ui/live-chart/motion.ts",
+          "type": "registry:ui"
+        },
+        {
+          "path": "components/ui/live-chart/palettes.ts",
+          "type": "registry:ui"
+        },
+        {
+          "path": "components/ui/live-chart/theme.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "components/ui/live-chart/style.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "components/ui/live-chart/ChartCard.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "components/ui/live-chart/ChartTooltip.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "components/ui/live-chart/LiveChart.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "status-bar",
+      "type": "registry:ui",
+      "title": "Status Bar",
+      "description": "An uptime history in the machined material: one thin bar per day or hour, coloured by status. Trouble keeps its meaning in every palette (amber for degraded, red for outages) and also gets its own texture, hatch, solid or dots, so the strip reads without colour. Hover or arrow keys inspect a period; the headline is the uptime percentage.",
+      "dependencies": [
+        "framer-motion"
+      ],
+      "files": [
+        {
+          "path": "components/ui/status-bar/index.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "components/ui/status-bar/scale.ts",
+          "type": "registry:ui"
+        },
+        {
+          "path": "components/ui/status-bar/hooks.ts",
+          "type": "registry:ui"
+        },
+        {
+          "path": "components/ui/status-bar/axes.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "components/ui/status-bar/motion.ts",
+          "type": "registry:ui"
+        },
+        {
+          "path": "components/ui/status-bar/palettes.ts",
+          "type": "registry:ui"
+        },
+        {
+          "path": "components/ui/status-bar/theme.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "components/ui/status-bar/style.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "components/ui/status-bar/ChartCard.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "components/ui/status-bar/ChartTooltip.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "components/ui/status-bar/LineChart.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "components/ui/status-bar/StatusBar.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "funnel",
+      "type": "registry:ui",
+      "title": "Funnel",
+      "description": "Stages narrowing by value, as one machined band that steps down with soft curves, or as centred bars stacked top to bottom. The first stage is the popout; later stages step down in shade or take a pattern. Each stage shows its count, its share of the first stage and what it lost from the one before, and the numbers count up on mount.",
+      "dependencies": [
+        "framer-motion"
+      ],
+      "files": [
+        {
+          "path": "components/ui/funnel/index.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "components/ui/funnel/scale.ts",
+          "type": "registry:ui"
+        },
+        {
+          "path": "components/ui/funnel/hooks.ts",
+          "type": "registry:ui"
+        },
+        {
+          "path": "components/ui/funnel/axes.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "components/ui/funnel/motion.ts",
+          "type": "registry:ui"
+        },
+        {
+          "path": "components/ui/funnel/palettes.ts",
+          "type": "registry:ui"
+        },
+        {
+          "path": "components/ui/funnel/theme.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "components/ui/funnel/style.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "components/ui/funnel/ChartCard.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "components/ui/funnel/ChartTooltip.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "components/ui/funnel/LineChart.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "components/ui/funnel/Funnel.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "charts",
       "type": "registry:ui",
       "title": "Charts",
-      "description": "A family of charts in the machined material: line, area, grouped and stacked bars, ranked horizontal bars, donut, radar, scatter, radial goal rings and sparklines. Plots are cut into the card as recessed trays, series are told apart by luminance and dash rather than hue, bars rise out of wells as popout parts, and a crosshair tooltip follows the pointer or arrow keys. Every chart carries its data as a hidden table for screen readers.",
+      "description": "A family of charts in the machined material: line, area, grouped and stacked bars, ranked horizontal bars, donut, radar, scatter, radial goal rings and sparklines. Plots are cut into the card as recessed trays, bars rise out of wells as popout parts, and a crosshair tooltip follows the pointer or arrow keys. Colour is a palette: mono by default (series told apart by luminance and dash), shades of one hue, one hue per series, or shades of any hex, set per chart or for a whole dashboard with <ChartTheme>. Series can also take hatch, dot or grid patterns, so they read without colour. Legends hide or pin series, charts breathe while loading and morph into the data, and lines can carry a live value badge, pulse, reference lines and annotations; bars re-sort on a spring. Every chart carries its data as a hidden table for screen readers. Status Bar and Funnel ship alongside.",
       "dependencies": [
         "framer-motion"
       ],
@@ -2362,6 +2535,34 @@
         },
         {
           "path": "components/ui/charts/Sparkline.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "components/ui/charts/StatusBar.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "components/ui/charts/Funnel.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "components/ui/charts/LiveChart.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "components/ui/charts/motion.ts",
+          "type": "registry:ui"
+        },
+        {
+          "path": "components/ui/charts/palettes.ts",
+          "type": "registry:ui"
+        },
+        {
+          "path": "components/ui/charts/theme.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "components/ui/charts/style.tsx",
           "type": "registry:ui"
         }
       ]

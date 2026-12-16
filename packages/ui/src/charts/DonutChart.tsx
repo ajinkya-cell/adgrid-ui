@@ -5,7 +5,9 @@ import { cn } from "../lib/utils";
 import { ChartCard, ChartTray, PopoutGradient, Swatch, type ChartCardProps } from "./ChartCard";
 import { useTween, useWidth } from "./hooks";
 import { DIM_IN, DIM_OUT } from "./motion";
-import { compact, ringSegment, sliceFill } from "./scale";
+import { compact, ringSegment } from "./scale";
+import { useChartPalette } from "./theme";
+import { BREATHE_CSS, TrayState, useSvgFills } from "./style";
 
 // Parts of a whole, as a ring of machined segments in a recessed socket. The first slice is
 // popout and the rest step down in luminance, split by 2px cuts. The total sits in a sunken face
@@ -33,6 +35,10 @@ export interface DonutChartProps extends Omit<ChartCardProps, "legend" | "table"
   legend?: boolean;
   formatValue?: (value: number) => string;
   animateOnMount?: boolean;
+  /** Gap between slices in degrees. Default: a 2px cut. */
+  padAngle?: number;
+  /** Run slices largest first; when the data changes they slide to their new places. */
+  sortSlices?: boolean;
 }
 
 const pct = (v: number, total: number) => `${total ? Math.round((v / total) * 1000) / 10 : 0}%`;
@@ -48,20 +54,38 @@ export const DonutChart = forwardRef<HTMLDivElement, DonutChartProps>(function D
     legend = true,
     formatValue = compact,
     animateOnMount = true,
+    padAngle,
+    sortSlices = false,
     ...card
   },
   ref
 ) {
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  const pal = useChartPalette(card.palette);
+  const loading = !!card.loading;
+  const look = { pattern: card.pattern ?? "none", fillStyle: card.fillStyle ?? "flat" } as const;
+  const fills = useSvgFills(uid, look);
+  const sliceFill = (i: number, popId: string) => (i === 0 ? `url(#${popId})` : fills.fill(pal.slice(i)));
+  // The legend swatch is CSS, so it gets the plain colour and draws its own pattern.
+  const swatchFill = (i: number, popId: string) => (i === 0 ? `url(#${popId})` : pal.slice(i));
   const labelId = `${uid}-label`;
   const [trayRef, width] = useWidth<HTMLDivElement>();
   const [active, setActive] = useState<number | null>(null);
-  const raw = data.map((d) => Math.max(0, d.value));
-  const values = useTween(raw, false);
+  // While loading the ring is split evenly and breathes; then the slices ease to their real shares.
+  const raw = data.map((d) => (loading ? 1 : Math.max(0, d.value)));
+  // Each slice's start and share of the ring tween together, so a re-sort slides slices round.
+  const rawTotal = raw.reduce((a, b) => a + b, 0) || 1;
+  const order = data.map((_, i) => i);
+  if (sortSlices) order.sort((a, b) => raw[b] - raw[a]);
+  const startFrac = data.map(() => 0);
+  order.reduce((acc, i) => ((startFrac[i] = acc), acc + raw[i] / rawTotal), 0);
+  const geo = useTween([...startFrac, ...raw.map((v) => v / rawTotal)], false, 0.7, undefined, sortSlices ? "spring" : "out");
+  const values = raw;
   const [sweep] = useTween([1], animateOnMount, 1);
   // The hovered slice eases outward instead of jumping (and back, a touch slower).
   const lifts = useTween(data.map((_, i) => (active === i ? 3 : 0)), false, active != null ? 0.2 : 0.3);
   const total = values.reduce((a, b) => a + b, 0);
+  const N = data.length;
   const targetTotal = raw.reduce((a, b) => a + b, 0);
   const side = width === 0 || width >= 340;
 
@@ -69,17 +93,27 @@ export const DonutChart = forwardRef<HTMLDivElement, DonutChartProps>(function D
   const c = D / 2;
   const r1 = c - 4;
   const r0 = variant === "pie" ? 0 : Math.max(8, r1 - thickness);
-  const gapDeg = ((2 / Math.max(12, (r0 + r1) / 2)) * 180) / Math.PI;
+  const gapDeg = padAngle ?? ((2 / Math.max(12, (r0 + r1) / 2)) * 180) / Math.PI;
 
-  let a = 0;
-  const slices = values.map((v, i) => {
-    const span = total ? (v / total) * 360 * sweep : 0;
-    const start = a;
-    a += span;
-    return { i, start, span };
-  });
+  const slices = data.map((_, i) => ({
+    i,
+    start: (geo[i] ?? 0) * 360 * sweep,
+    span: total ? Math.max(0, geo[N + i] ?? 0) * 360 * sweep : 0,
+  }));
 
-  const face = active == null
+  if (data.length === 0) {
+    return (
+      <ChartCard {...card} ref={ref} labelId={labelId}>
+        <ChartTray className="min-h-[160px] flex-1">
+          <TrayState loading={loading} text={card.emptyText} />
+        </ChartTray>
+      </ChartCard>
+    );
+  }
+
+  const face = loading
+    ? { value: "—", label: centerLabel }
+    : active == null
     ? { value: centerValue ?? formatValue(targetTotal), label: centerLabel }
     : { value: pct(raw[active], targetTotal), label: data[active]?.label };
 
@@ -113,7 +147,14 @@ export const DonutChart = forwardRef<HTMLDivElement, DonutChartProps>(function D
                   key={i}
                   d={ringSegment(c, c, r0 && r0 + lift * 0.3, r1 + lift, start + gapDeg / 2, start + span - gapDeg / 2)}
                   fill={sliceFill(i, `${uid}-pop`)}
-                  style={{ opacity: active != null && active !== i ? 0.45 : 1, transition: active != null ? DIM_IN : DIM_OUT }}
+                  {...(i === 0 ? null : fills.bevel)}
+                  className={loading ? "v-breathe" : undefined}
+                  style={{
+                    opacity: active != null && active !== i ? 0.45 : 1,
+                    // In colour palettes the lifted slice glows softly in its own colour.
+                    filter: !pal.mono && active === i ? `drop-shadow(0 0 7px ${i === 0 ? pal.pop.top : pal.slice(i)})` : undefined,
+                    transition: active != null ? `${DIM_IN}, filter 150ms ease-out` : `${DIM_OUT}, filter 300ms ease-out`,
+                  }}
                   onPointerEnter={() => setActive(i)}
                 />
               );
@@ -121,6 +162,8 @@ export const DonutChart = forwardRef<HTMLDivElement, DonutChartProps>(function D
             {r0 > 0 && (
               <circle cx={c} cy={c} r={Math.max(0, r0 - 7)} fill="#070707" stroke="rgba(255,255,255,0.04)" />
             )}
+            {loading && <style>{BREATHE_CSS}</style>}
+            {fills.defs()}
           </svg>
           {r0 > 0 && (
             <div aria-hidden className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
@@ -138,7 +181,9 @@ export const DonutChart = forwardRef<HTMLDivElement, DonutChartProps>(function D
 
         {legend && (
           <ul className={cn("flex min-w-0 flex-col gap-0.5", side ? "flex-1" : "w-full")}>
-            {data.map((d, i) => (
+            {(sortSlices ? order : data.map((_, i) => i)).map((i) => {
+              const d = data[i];
+              return (
               <li key={i}>
                 <button
                   type="button"
@@ -152,13 +197,14 @@ export const DonutChart = forwardRef<HTMLDivElement, DonutChartProps>(function D
                     active === i ? "bg-white/[0.03] text-neutral-100" : "text-neutral-400"
                   )}
                 >
-                  <Swatch tone={i} mark="bar" fill={sliceFill(i, `${uid}-pop`)} />
+                  <Swatch tone={i} mark="bar" fill={swatchFill(i, `${uid}-pop`)} />
                   <span className="min-w-0 flex-1 truncate">{d.label}</span>
                   <span className="font-medium tabular-nums text-neutral-100">{formatValue(d.value)}</span>
                   <span className="w-10 text-right tabular-nums text-neutral-500">{pct(d.value, targetTotal)}</span>
                 </button>
               </li>
-            ))}
+              );
+            })}
           </ul>
         )}
       </ChartTray>
