@@ -133,6 +133,14 @@ export const GALLERY_BOTTOM: ShowcaseTile[] = [
   { slug: "hatched-text", size: "sm" },
   { slug: "living-text", size: "wide", props: { className: "flex-nowrap", liquify: false } },
   { slug: "dot-matrix", size: "sm", note: "check out all the variants" },
+  {
+    slug: "weight-wave-text",
+    size: "full",
+    rows: 1,
+    fit: "native",
+    props: { mode: "cursor", text: "Move across me slowly", size: 72, minWeight: 200, maxWeight: 950 },
+    hint: { label: "move across", placement: "top-right", at: { x: 66, y: 40 }, bend: 0.4 },
+  },
 
   { slug: "globe", size: "tall" },
   { slug: "anisotropic-knob", size: "sm" },

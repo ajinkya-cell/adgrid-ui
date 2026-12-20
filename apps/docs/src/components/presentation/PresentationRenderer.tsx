@@ -148,6 +148,7 @@ const LiquidGoldButton = dynamic(() => import("@ui/animated/LiquidGoldButton").t
 const LivingText = dynamic(() => import("@ui/animated/LivingText").then((m) => m.LivingText));
 const SpotlightText = dynamic(() => import("@ui/animated/spotlight-text").then((m) => m.SpotlightText));
 const InspectText = dynamic(() => import("@ui/animated/InspectText").then((m) => m.InspectText));
+const WeightWaveText = dynamic(() => import("@ui/animated/WeightWaveText").then((m) => m.WeightWaveText));
 const HatchedText = dynamic(() => import("@ui/animated/HatchedText").then((m) => m.HatchedText));
 const NumberTickerPlayground = dynamic(() => import("@ui/animated/number-ticker").then((m) => m.NumberTickerPlayground));
 const LuminaWave = dynamic(() => import("@ui/backgrounds/LuminaWave").then((m) => m.LuminaWave));
@@ -1600,6 +1601,8 @@ export function PresentationRenderer({
     }
     case "inspect-text":
       return <InspectText {...liveProps} />;
+    case "weight-wave-text":
+      return <WeightWaveText {...liveProps} />;
     case "hatched-text":
       return <HatchedText {...liveProps} />;
     case "number-ticker":

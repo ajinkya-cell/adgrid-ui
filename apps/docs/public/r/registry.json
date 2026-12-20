@@ -151,6 +151,18 @@
       ]
     },
     {
+      "name": "weight-wave-text",
+      "type": "registry:ui",
+      "title": "Weight Wave Text",
+      "description": "Type whose stroke weight travels through it letter by letter on a variable font. A swell rolls from the first letter to the last and rests, sweeps on and holds under the pointer, or follows the cursor like a magnifier. Ships with three wide-range variable fonts: Roboto Flex, Fraunces and JetBrains Mono.",
+      "files": [
+        {
+          "path": "components/ui/WeightWaveText.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "inspect-text",
       "type": "registry:ui",
       "title": "Inspect Text",

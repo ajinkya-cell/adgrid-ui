@@ -186,6 +186,8 @@ export { ChalkboardNotFound } from "./animated/ChalkboardNotFound";
 export type { ChalkboardNotFoundProps } from "./animated/ChalkboardNotFound";
 
 // Polaroid Develop
+export { WeightWaveText } from "./animated/WeightWaveText";
+export type { WeightWaveTextProps, WeightWaveFont, WeightWaveMode, WeightWaveDirection } from "./animated/WeightWaveText";
 export { HatchedText } from "./animated/HatchedText";
 export type { HatchedTextProps, HatchedTextDirection } from "./animated/HatchedText";
 export { InspectText, InspectWord } from "./animated/InspectText";
