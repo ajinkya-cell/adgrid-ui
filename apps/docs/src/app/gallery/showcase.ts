@@ -61,6 +61,22 @@ export const GALLERY_NEW: ShowcaseTile[] = [
     hint: { label: "hover", placement: "bottom-right", at: { x: 72, y: 66 }, bend: -0.4, size: 0.5 },
   },
 
+  // Two new pieces side by side: the disc card stands tall, the weight wave fills the rest.
+  {
+    slug: "disc-card",
+    size: "tall",
+    fit: "native",
+    props: { size: 236 },
+    hint: { label: "hover · click", placement: "bottom-left", at: { x: 40, y: 80 }, bend: 0.4, size: 0.5 },
+  },
+  {
+    slug: "weight-wave-text",
+    size: "lg",
+    fit: "native",
+    props: { mode: "cursor", text: "Move across me", size: 88, minWeight: 200, maxWeight: 950 },
+    hint: { label: "move across", placement: "top-right", at: { x: 68, y: 40 }, bend: 0.4 },
+  },
+
   {
     slug: "split-flap-board",
     size: "full",
@@ -133,14 +149,6 @@ export const GALLERY_BOTTOM: ShowcaseTile[] = [
   { slug: "hatched-text", size: "sm" },
   { slug: "living-text", size: "wide", props: { className: "flex-nowrap", liquify: false } },
   { slug: "dot-matrix", size: "sm", note: "check out all the variants" },
-  {
-    slug: "weight-wave-text",
-    size: "full",
-    rows: 1,
-    fit: "native",
-    props: { mode: "cursor", text: "Move across me slowly", size: 72, minWeight: 200, maxWeight: 950 },
-    hint: { label: "move across", placement: "top-right", at: { x: 66, y: 40 }, bend: 0.4 },
-  },
 
   { slug: "globe", size: "tall" },
   { slug: "anisotropic-knob", size: "sm" },

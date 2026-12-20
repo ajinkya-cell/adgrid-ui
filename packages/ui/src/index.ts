@@ -71,6 +71,8 @@ export type { TapedMarqueeProps, MarqueePhoto } from "./animated/paper/TapedMarq
 export { Paper, Tape, WashiTape, Highlight, Highlighter, Sticker, PencilRule, TornEdge, InkWashProgress, RoughBorder, PASTEL, PaperBoardDemo, PaperBoardDemo as PaperBoard, HandyScroll, ShelfBooks, SketchMap } from "./animated/paper-kit";
 export type { PaperProps, Pastel, Surface, TapeColor, TapePlacement, HandyScrollProps, ShelfBook, ShelfBooksProps, MapPlace, MapRoute, SketchMapProps } from "./animated/paper-kit";
 export { NowPlayingCard } from "./animated/NowPlayingCard";
+export { DiscCard } from "./animated/DiscCard";
+export type { DiscCardProps, DiscCardTheme } from "./animated/DiscCard";
 export type { Song } from "./animated/NowPlayingCard";
 export { TurntableCard, TurntableCardDemo, TurntableCardLive } from "./animated/turntable-card";
 export type { TurntableCardProps, TurntableCardLiveProps, TurntableFeed, Track as TurntableTrack } from "./animated/turntable-card";

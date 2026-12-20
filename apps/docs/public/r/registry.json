@@ -1384,6 +1384,18 @@
       ]
     },
     {
+      "name": "disc-card",
+      "type": "registry:ui",
+      "title": "Disc Card",
+      "description": "A now-playing card with a CD tucked into its top edge. The disc spins while the track plays, spinning up and coasting down instead of stopping dead, under a fixed sheen with a rainbow clear ring and a fine gold tick ring. Hover and the text lifts away while the disc travels to the middle of the card and its spin lands upright, then it dissolves into a square album cover framed by a border of the card. Click to play or pause.",
+      "files": [
+        {
+          "path": "components/ui/DiscCard.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "turntable-card",
       "type": "registry:ui",
       "title": "Turntable Card",
