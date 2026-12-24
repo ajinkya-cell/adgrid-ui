@@ -151,6 +151,18 @@
       ]
     },
     {
+      "name": "selection-text",
+      "type": "registry:ui",
+      "title": "Selection Text",
+      "description": "Just the text, with an iPhone-style selection over it: a tinted box behind the glyphs, a lollipop handle at each end, sparkles and a Copy / Select All callout. Short, long or very long text, shrunk to fit on one line. In animate mode the selection sweeps left to right as it opens; in cursor mode you drag across the text and it snaps to letter boundaries like iOS, double-click takes a word and the handles drag. Eight colour presets or any CSS colour.",
+      "files": [
+        {
+          "path": "components/ui/SelectionText.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "weight-wave-text",
       "type": "registry:ui",
       "title": "Weight Wave Text",
@@ -1387,10 +1399,14 @@
       "name": "disc-card",
       "type": "registry:ui",
       "title": "Disc Card",
-      "description": "A now-playing card with a CD tucked into its top edge. The disc spins while the track plays, spinning up and coasting down instead of stopping dead, under a fixed sheen with a rainbow clear ring and a fine gold tick ring. Hover and the text lifts away while the disc travels to the middle of the card and its spin lands upright, then it dissolves into a square album cover framed by a border of the card. Click to play or pause.",
+      "description": "A now-playing card with a CD tucked into its top edge. The disc spins under a fixed sheen with a rainbow clear ring and a fine gold tick ring. Hover and the text lifts away while the disc travels to the middle of the card and its spin lands upright, then it dissolves into a square album cover framed by a border of the card. Wired to Spotify through DiscCardLive: it polls /api/spotify-now-playing and puts only the song on your player (or the last one played) on the disc, blank until Spotify answers, which keeps spinning either way; clicking opens the song.",
       "files": [
         {
-          "path": "components/ui/DiscCard.tsx",
+          "path": "components/ui/disc-card/DiscCard.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "components/ui/disc-card/DiscCardLive.tsx",
           "type": "registry:ui"
         }
       ]
@@ -2206,6 +2222,25 @@
       ]
     },
     {
+      "name": "command-palette-2",
+      "type": "registry:ui",
+      "title": "Command Palette 2",
+      "description": "A command palette with a live preview: a sheet of smoked glass with app-icon rows on the left, and the highlighted item shown large on the right with its details. The action bar says what Enter will do and confirms actions like copying in place. Preview and sound toggles sit in the corner.",
+      "dependencies": [
+        "@tabler/icons-react"
+      ],
+      "files": [
+        {
+          "path": "components/ui/command-palette-2/CommandPalette2.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "components/ui/command-palette-2/../primitives/search.ts",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "switch",
       "type": "registry:ui",
       "title": "Switch",
@@ -2316,7 +2351,7 @@
       "name": "gauge",
       "type": "registry:ui",
       "title": "Gauge",
-      "description": "An instrument card with a precision dial: a fine tick scale with quarter majors, a groove cut into the card, and the span from the origin to the value rising out of it as a popout bar with a light thumb at the value. The value reads large in the open centre. Low, high and optimum work like the native <meter>, with a status chip in the header and a real meter underneath.",
+      "description": "A half dial of chunky rounded strips that unrolls into a full ring when you point at it. The strip under the pointer zooms in, its neighbours make room, and the centre reads that strip's value. Tap and arrow keys work too. Low, high and optimum work like the native <meter>, with a status in the header and a real meter underneath.",
       "dependencies": [
         "framer-motion"
       ],

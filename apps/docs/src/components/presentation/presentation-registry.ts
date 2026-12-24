@@ -16,7 +16,7 @@ export const PRESENTATION_GROUPS: { id: string; label: string; slugs: string[] }
   {
     id: "feedback",
     label: "Feedback & Overlays",
-    slugs: ["toast", "progress", "spinner", "meter", "gauge", "tooltip", "popover", "modal", "dialog", "drawer", "command-palette"],
+    slugs: ["toast", "progress", "spinner", "meter", "gauge", "tooltip", "popover", "modal", "dialog", "drawer", "command-palette", "command-palette-2"],
   },
   {
     id: "navigation",
@@ -51,7 +51,7 @@ export const PRESENTATION_GROUPS: { id: string; label: string; slugs: string[] }
   {
     id: "text",
     label: "Text & Icons",
-    slugs: ["number-ticker", "weight-wave-text", "hatched-text","inspect-text", "living-text", "spotlight-text", "text-shuffle", "animated-icons-1"],
+    slugs: ["number-ticker", "selection-text", "weight-wave-text", "hatched-text","inspect-text", "living-text", "spotlight-text", "text-shuffle", "animated-icons-1"],
   },
   {
     id: "media",

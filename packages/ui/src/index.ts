@@ -73,6 +73,8 @@ export type { PaperProps, Pastel, Surface, TapeColor, TapePlacement, HandyScroll
 export { NowPlayingCard } from "./animated/NowPlayingCard";
 export { DiscCard } from "./animated/DiscCard";
 export type { DiscCardProps, DiscCardTheme } from "./animated/DiscCard";
+export { DiscCardLive } from "./animated/DiscCardLive";
+export type { DiscCardLiveProps, DiscCardTrack } from "./animated/DiscCardLive";
 export type { Song } from "./animated/NowPlayingCard";
 export { TurntableCard, TurntableCardDemo, TurntableCardLive } from "./animated/turntable-card";
 export type { TurntableCardProps, TurntableCardLiveProps, TurntableFeed, Track as TurntableTrack } from "./animated/turntable-card";
@@ -188,6 +190,9 @@ export { ChalkboardNotFound } from "./animated/ChalkboardNotFound";
 export type { ChalkboardNotFoundProps } from "./animated/ChalkboardNotFound";
 
 // Polaroid Develop
+export { SelectionText, SELECTION_COLORS } from "./animated/SelectionText";
+export { SELECTION_TEXT_SAMPLES } from "./animated/SelectionText";
+export type { SelectionTextProps, SelectionTextMode, SelectionTextColor, SelectionTextTheme, SelectionTextLength } from "./animated/SelectionText";
 export { WeightWaveText } from "./animated/WeightWaveText";
 export type { WeightWaveTextProps, WeightWaveFont, WeightWaveMode, WeightWaveDirection } from "./animated/WeightWaveText";
 export { HatchedText } from "./animated/HatchedText";
@@ -237,6 +242,10 @@ export type { SidebarProps } from "./animated/Sidebar";
 // Holo Command Palette
 export { CommandPalette, HoloCommandPalette } from "./animated/CommandPalette";
 export type { CommandPaletteProps, CommandItem } from "./animated/CommandPalette";
+
+// Command Palette 2: list and live preview, side by side
+export { CommandPalette2 } from "./animated/CommandPalette2";
+export type { CommandPalette2Props, CommandPalette2Item } from "./animated/CommandPalette2";
 
 // Mechanical Rocker Switch Component
 export { Switch } from "./animated/Switch";
@@ -290,7 +299,7 @@ export type { MeterProps } from "./animated/Meter";
 
 // Gauge
 export { Gauge } from "./primitives/Gauge";
-export type { GaugeProps, GaugeSize, GaugeStatus } from "./primitives/Gauge";
+export type { GaugePalette, GaugeProps, GaugeSize, GaugeStatus } from "./primitives/Gauge";
 
 // Charts - line, area, bar, donut, radar, scatter, radial rings and sparklines in one material
 export * from "./charts";

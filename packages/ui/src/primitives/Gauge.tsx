@@ -1,23 +1,36 @@
 "use client";
 
-import { forwardRef, useEffect, useId, useRef, useState, type HTMLAttributes, type ReactNode } from "react";
+import {
+  forwardRef,
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type FocusEvent,
+  type HTMLAttributes,
+  type KeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
+  type ReactNode,
+} from "react";
 import { animate } from "framer-motion";
 import { cn } from "../lib/utils";
 
-// An instrument: a raised card holding a precision dial. A fine tick scale runs round the outside
-// (every quarter a longer major tick), a groove is cut into the card beneath it, and the span
-// from the origin to the value rises out of the groove as a popout bar ending in a light thumb.
-// The value reads large in the open centre. Underneath is a real <meter> (visually hidden) for
-// screen readers.
+// A dial of chunky rounded strips in a recessed tray. At rest it is a half dial; pointing at the
+// card unrolls it into a full ring, with the top strip staying put while both ends travel down to
+// meet. The strip under the pointer zooms in and its neighbours swell and make room (their widths
+// share one sweep, so strips never overlap), and the centre reads that strip's value. The card
+// keeps its size throughout.
 //
-// The fill starts at `origin` — the minimum, or zero when the range spans it — so a -100…+100
-// score lights left or right from the top. `low`, `high` and `optimum` work like the native
-// element: they put marks on the scale, and the region the value lands in shows as a status dot
-// and a word in the header (never colour alone). No glow, no idle motion: the fill sweeps out
-// from the origin on mount and glides between values, both off under reduced motion.
+// Strips light from `origin` (the minimum, or zero when the range spans it) to the value. `low`,
+// `high` and `optimum` work like the native element and show as a status dot and word in the
+// header. A real <meter> (visually hidden) sits underneath. Tap opens the ring on touch; with the
+// keyboard, focus opens it and the arrow keys step through the strips.
 
 export type GaugeSize = "sm" | "md" | "lg";
 export type GaugeStatus = "success" | "warning" | "danger";
+export type GaugePalette = "warm" | "mono";
 
 export interface GaugeProps extends Omit<HTMLAttributes<HTMLDivElement>, "children"> {
   value: number;
@@ -39,58 +52,109 @@ export interface GaugeProps extends Omit<HTMLAttributes<HTMLDivElement>, "childr
   description?: ReactNode;
   /** Small text under the value in the face (a unit, "of 100", "avg"). */
   caption?: ReactNode;
+  /** Replaces the caption while a strip is hovered. Default "Reached" / "Not reached". */
+  stripCaption?: (value: number, reached: boolean) => ReactNode;
   /** Formats the value in the face and for screen readers. */
   formatValue?: (value: number) => string;
   /** Words for each status, shown beside the dot. */
   statusLabels?: Partial<Record<GaugeStatus, string>>;
-  /** Number of ticks on the scale. Default 41. */
+  /** Number of strips, 8 to 40. Default 20. */
   segments?: number;
-  /** Light the segments from the origin on mount. Default true. */
+  /** Amber to orange, or greys. Default "warm". */
+  palette?: GaugePalette;
+  /** Unroll into a full ring on hover, tap or focus. Default true. */
+  expandOnHover?: boolean;
+  /** Light the strips from the origin on mount. Default true. */
   animateOnMount?: boolean;
   /** Card width: 240, 296 or 352px. Default "md". */
   size?: GaugeSize;
 }
 
-// Dial geometry in viewBox units: a 240° sweep from the lower left round to the lower right.
-const W = 240;
-const H = 184;
-const CX = 120;
-const CY = 118;
-const R_GROOVE = 82; // centre line of the groove
-const GROOVE = 11; // groove width
-const FILL = 6; // popout bar width, inset in the groove
-const R_TICK_IN = 95;
-const R_TICK_OUT = 101;
-const R_MAJOR_IN = 92;
-const START = 150;
-const SWEEP = 240;
+// Tray geometry in viewBox units.
+const W = 318;
+const H = 264;
+const CX = W / 2;
+const HALF = { cy: 202, r0: 99, r1: 140, start: 180, sweep: 180, gap: 34, text: 172 };
+const FULL = { cy: H / 2, r0: 72, r1: 110, start: 90, sweep: 360, gap: 52, text: H / 2 };
+const CORNER = 6;
+// Zoom of the hovered strip: share of the sweep, reach outward and inward, and how much of it
+// each neighbour keeps per step away.
+const ZOOM_WIDTH = 0.55;
+const ZOOM_OUT = 11;
+const ZOOM_IN = 3;
+const FALLOFF = 0.45;
 
 const WIDTH = { sm: 240, md: 296, lg: 352 };
-const VALUE_TEXT = { sm: "text-[30px]", md: "text-[40px]", lg: "text-[48px]" };
+const VALUE_TEXT = { sm: "text-[28px]", md: "text-[36px]", lg: "text-[42px]" };
+const PALETTE: Record<GaugePalette, [string, string]> = {
+  warm: ["#ffc067", "#f0622d"],
+  mono: ["#8c8c8f", "#f5f5f5"],
+};
+const EMPTY = "#222224";
+const EMPTY_HOT = "#38383b";
 const STATUS_COLOR: Record<GaugeStatus, string> = {
   success: "rgb(126 190 152)",
   warning: "rgb(214 178 106)",
   danger: "rgb(229 115 115)",
 };
 const STATUS_WORD: Record<GaugeStatus, string> = { success: "Good", warning: "Fair", danger: "Poor" };
+
+// Motion from transitions.dev: smooth-out for things that travel, a small bounce on release.
 const EASE_OUT = [0.32, 0.72, 0, 1] as const;
+const SMOOTH_OUT = [0.22, 1, 0.36, 1] as const;
+const BOUNCE = [0.34, 1.36, 0.64, 1] as const;
 
+// transitions.dev "number subtle change": only the digits that changed cross-fade in place.
+const DIGITS_CSS = `
+.v-gauge-slot{position:relative;display:inline-block}
+.v-gauge-old{position:absolute;inset:0;text-align:center;animation:v-gauge-out 455ms cubic-bezier(0.22,1,0.36,1) both}
+.v-gauge-new{display:inline-block;animation:v-gauge-in 455ms cubic-bezier(0.22,1,0.36,1) both}
+@keyframes v-gauge-in{from{transform:translateY(calc(0.14em * var(--v-gauge-dir,1)));opacity:0;filter:blur(0.042em)}}
+@keyframes v-gauge-out{to{transform:translateY(calc(-0.14em * var(--v-gauge-dir,1)));opacity:0;filter:blur(0.042em)}}
+@media (prefers-reduced-motion:reduce){.v-gauge-new{animation:none}.v-gauge-old{display:none}}`;
+
+const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi);
-const round = (n: number) => Math.round(n * 100) / 100;
+const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+const RAD = Math.PI / 180;
 
-function point(frac: number, r: number) {
-  const a = ((START + frac * SWEEP) * Math.PI) / 180;
-  return [round(CX + r * Math.cos(a)), round(CY + r * Math.sin(a))] as const;
+const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/** The dial between half (0) and full (1). */
+function dialAt(open: number) {
+  const at = (key: keyof typeof HALF) => mix(HALF[key], FULL[key], open);
+  return { cy: at("cy"), r0: at("r0"), r1: at("r1"), start: at("start"), sweep: at("sweep"), gap: at("gap") };
 }
 
-// An arc along the dial between two fractions of the sweep.
-function arc(a: number, b: number, r: number) {
-  const [lo, hi] = a <= b ? [a, b] : [b, a];
-  const [x1, y1] = point(lo, r);
-  const [x2, y2] = point(hi, r);
-  const large = (hi - lo) * SWEEP > 180 ? 1 : 0;
-  return `M ${x1} ${y1} A ${r} ${r} 0 ${large} 1 ${x2} ${y2}`;
+/** One strip: a ring sector with rounded corners. Angles in degrees. */
+function stripPath(cy: number, r0: number, r1: number, a0: number, a1: number) {
+  const p = (r: number, a: number) => `${(CX + r * Math.cos(a * RAD)).toFixed(2)} ${(cy + r * Math.sin(a * RAD)).toFixed(2)}`;
+  const c = Math.min(CORNER, ((a1 - a0) * RAD * r0) / 2.2, (r1 - r0) / 2.2);
+  const o = c / r1 / RAD;
+  const i = c / r0 / RAD;
+  return (
+    `M${p(r1, a0 + o)}A${r1.toFixed(2)} ${r1.toFixed(2)} 0 0 1 ${p(r1, a1 - o)}Q${p(r1, a1)} ${p(r1 - c, a1)}` +
+    `L${p(r0 + c, a1)}Q${p(r0, a1)} ${p(r0, a1 - i)}A${r0.toFixed(2)} ${r0.toFixed(2)} 0 0 0 ${p(r0, a0 + i)}` +
+    `Q${p(r0, a0)} ${p(r0 + c, a0)}L${p(r1 - c, a0)}Q${p(r1, a0)} ${p(r1, a0 + o)}Z`
+  );
 }
+
+/** Every strip's path. `zoom` holds 0 to 1 per strip; widths are shares of one fixed sweep. */
+function stripPaths(n: number, open: number, zoom: number[]) {
+  const d = dialAt(open);
+  const gap = d.gap / n;
+  const weights = Array.from({ length: n }, (_, i) => 1 + ZOOM_WIDTH * (zoom[i] ?? 0));
+  const total = weights.reduce((a, b) => a + b, 0);
+  let angle = d.start;
+  return weights.map((w, i) => {
+    const from = angle;
+    angle += (w / total) * d.sweep;
+    const z = zoom[i] ?? 0;
+    return stripPath(d.cy, d.r0 - ZOOM_IN * z, d.r1 + ZOOM_OUT * z, from + gap / 2, angle - gap / 2);
+  });
+}
+
+const textShift = (open: number) => `translateY(${(((mix(HALF.text, FULL.text, open) - H / 2) / H) * 100).toFixed(3)}%)`;
 
 // The native <meter> regions: optimum, suboptimal, even less good.
 function regionStatus(
@@ -110,6 +174,43 @@ function regionStatus(
   return value >= lo && value <= hi ? "success" : "warning";
 }
 
+/** The first and one-past-last strip lit between two fractions of the scale. */
+function litRange(a: number, b: number, n: number): [number, number] {
+  if (Math.abs(a - b) < 0.0005) return [0, 0];
+  const from = Math.round(Math.min(a, b) * n);
+  const to = Math.round(Math.max(a, b) * n);
+  if (to > from) return [from, to];
+  // Any distance from the origin lights at least one strip, on the value's side.
+  const i = clamp(b > a ? from : from - 1, 0, n - 1);
+  return [i, i + 1];
+}
+
+/** The number in the face. Swaps cross-fade digit by digit unless `live` (already counting). */
+function Digits({ text, value, live }: { text: string; value: number; live: boolean }) {
+  const [swap, setSwap] = useState({ from: text, to: text, value, live, dir: 1, id: 0 });
+  if (text !== swap.to || live !== swap.live) {
+    // `swap.live` too, so the frame that ends a count doesn't fade.
+    setSwap({ from: live || swap.live ? text : swap.to, to: text, value, live, dir: value >= swap.value ? 1 : -1, id: swap.id + 1 });
+  }
+  const { from, to, dir, id } = swap;
+  if (from === to) return <>{to}</>;
+  const aligned = from.length === to.length;
+  return (
+    <span style={{ ["--v-gauge-dir" as string]: dir }}>
+      {[...to].map((ch, i) =>
+        aligned && from[i] === ch ? (
+          <span key={i}>{ch}</span>
+        ) : (
+          <span key={`${i}-${id}`} className="v-gauge-slot">
+            {aligned && <span className="v-gauge-old">{from[i]}</span>}
+            <span className="v-gauge-new">{ch}</span>
+          </span>
+        )
+      )}
+    </span>
+  );
+}
+
 export const Gauge = forwardRef<HTMLDivElement, GaugeProps>(function Gauge(
   {
     value,
@@ -122,13 +223,20 @@ export const Gauge = forwardRef<HTMLDivElement, GaugeProps>(function Gauge(
     label,
     description,
     caption,
+    stripCaption = (_, reached) => (reached ? "Reached" : "Not reached"),
     formatValue,
     statusLabels,
-    segments = 41,
+    segments = 20,
+    palette = "warm",
+    expandOnHover = true,
     animateOnMount = true,
     size = "md",
     className,
     style,
+    onPointerEnter,
+    onPointerMove,
+    onPointerLeave,
+    onPointerDown,
     ...rest
   },
   ref
@@ -141,11 +249,12 @@ export const Gauge = forwardRef<HTMLDivElement, GaugeProps>(function Gauge(
   const format = formatValue ?? ((v: number) => `${sign(v)}${Math.round(v)}`);
   const status = regionStatus(target, min, max, low, high, optimum);
   const statusWord = status ? statusLabels?.[status] ?? STATUS_WORD[status] : undefined;
+  const n = clamp(Math.round(segments) || 20, 8, 40);
 
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const labelId = `${uid}-label`;
 
-  // The shown value tweens toward the target; the segments and the number both read from it.
+  // The shown value tweens toward the target; the lit strips and the number both read from it.
   const [shown, setShown] = useState(animateOnMount ? start : target);
   const shownRef = useRef(shown);
   useEffect(() => {
@@ -153,7 +262,7 @@ export const Gauge = forwardRef<HTMLDivElement, GaugeProps>(function Gauge(
       shownRef.current = v;
       setShown(v);
     };
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (reducedMotion()) {
       set(target);
       return;
     }
@@ -161,32 +270,179 @@ export const Gauge = forwardRef<HTMLDivElement, GaugeProps>(function Gauge(
     return () => controls.stop();
   }, [target]);
 
+  // The dial's shape runs outside React: paths are written straight to the DOM on every frame.
+  const cardRef = useRef<HTMLDivElement | null>(null);
+  const svgRef = useRef<SVGSVGElement>(null);
+  const faceRef = useRef<HTMLDivElement>(null);
+  const openAmount = useRef(0);
+  const zoom = useRef<number[]>([]);
+  const pointer = useRef<{ x: number; y: number } | null>(null);
+  const [open, setOpen] = useState(false);
+  const [hot, setHot] = useState(-1);
+  const [byKey, setByKey] = useState(false);
+
+  const draw = useCallback(() => {
+    const paths = stripPaths(n, openAmount.current, zoom.current);
+    svgRef.current?.querySelectorAll("path").forEach((el, i) => el.setAttribute("d", paths[i]));
+    if (faceRef.current) faceRef.current.style.transform = textShift(openAmount.current);
+  }, [n]);
+
+  useIsoLayoutEffect(draw, [draw]);
+
+  /** The strip under the pointer, read from the resting widths so a zooming strip can't jitter. */
+  const hitTest = useCallback(() => {
+    const box = svgRef.current?.getBoundingClientRect();
+    // Wait until the ring has mostly unrolled, or strips would flicker past the pointer.
+    if (!pointer.current || !box?.width || (expandOnHover && openAmount.current < 0.7)) return -1;
+    const d = dialAt(openAmount.current);
+    const x = ((pointer.current.x - box.left) / box.width) * W - CX;
+    const y = ((pointer.current.y - box.top) / box.height) * H - d.cy;
+    const r = Math.hypot(x, y);
+    if (r < d.r0 - 8 || r > d.r1 + ZOOM_OUT + 6) return -1;
+    const turn = (((Math.atan2(y, x) / RAD - d.start) % 360) + 360) % 360;
+    return turn < d.sweep ? Math.min(n - 1, Math.floor((turn / d.sweep) * n)) : -1;
+  }, [n, expandOnHover]);
+
+  useEffect(() => {
+    const to = open && expandOnHover ? 1 : 0;
+    if (openAmount.current === to) return;
+    const step = (v: number) => {
+      openAmount.current = v;
+      draw();
+      if (to && pointer.current) setHot(hitTest());
+    };
+    if (reducedMotion()) {
+      step(to);
+      return;
+    }
+    const controls = animate(openAmount.current, to, { duration: to ? 0.4 : 0.35, ease: SMOOTH_OUT, onUpdate: step });
+    return () => controls.stop();
+  }, [open, expandOnHover, draw, hitTest]);
+
+  useEffect(() => {
+    const from = Array.from({ length: n }, (_, i) => zoom.current[i] ?? 0);
+    const to = from.map((_, i) => (hot < 0 ? 0 : Math.pow(FALLOFF, Math.abs(i - hot))));
+    if (from.every((v, i) => v === to[i])) return;
+    const step = (t: number) => {
+      zoom.current = to.map((v, i) => mix(from[i], v, t));
+      draw();
+    };
+    if (reducedMotion()) {
+      step(1);
+      return;
+    }
+    const controls = animate(0, 1, hot < 0 ? { duration: 0.32, ease: BOUNCE, onUpdate: step } : { duration: 0.25, ease: SMOOTH_OUT, onUpdate: step });
+    return () => controls.stop();
+  }, [hot, n, draw]);
+
+  const close = useCallback(() => {
+    pointer.current = null;
+    setHot(-1);
+    setOpen(false);
+  }, []);
+
+  // Touch has no hover, so a tapped ring stays open until a tap lands elsewhere.
+  useEffect(() => {
+    if (!open) return;
+    const outside = (e: PointerEvent) => {
+      if (!cardRef.current?.contains(e.target as Node)) close();
+    };
+    document.addEventListener("pointerdown", outside);
+    return () => document.removeEventListener("pointerdown", outside);
+  }, [open, close]);
+
+  const track = (e: ReactPointerEvent) => {
+    pointer.current = { x: e.clientX, y: e.clientY };
+    setByKey(false);
+    setOpen(true);
+    setHot(hitTest());
+  };
+
   const frac = (v: number) => (clamp(v, min, max) - min) / span;
-  const startFrac = frac(start);
-  const shownFrac = frac(shown);
-  const n = Math.max(2, Math.round(segments));
-  const step = 1 / (n - 1);
-  // A major tick every quarter when the count divides evenly, otherwise just the ends.
-  const quarter = (n - 1) % 4 === 0 ? (n - 1) / 4 : n - 1;
-  const lo = Math.min(startFrac, shownFrac);
-  const hi = Math.max(startFrac, shownFrac);
-  const moved = hi - lo > 0.004;
-  const [thumbX, thumbY] = point(shownFrac, R_GROOVE);
-  const thresholds = [low, high].filter((t): t is number => t != null && t > min && t < max);
-  const width = WIDTH[size];
+  const [litFrom, litTo] = litRange(frac(start), frac(shown), n);
+  const [endFrom, endTo] = litRange(frac(start), frac(target), n);
+  const below = target < start;
+  const isLit = (i: number) => i >= litFrom && i < litTo;
+
+  // Colour runs from the origin to the value, by each strip's place in the settled fill.
+  const [colorA, colorB] = PALETTE[palette];
+  const fillOf = (i: number) => {
+    if (!isLit(i)) return i === hot ? EMPTY_HOT : EMPTY;
+    const count = endTo - endFrom;
+    const place = below ? endTo - 1 - i : i - endFrom;
+    const t = count > 1 ? clamp(place / (count - 1), 0, 1) : 1;
+    return `color-mix(in oklab, ${colorA}, ${colorB} ${Math.round(t * 100)}%)`;
+  };
+
+  // A strip reads as its far edge from the origin; the last lit one never claims past the value.
+  const stripValue = (i: number) => {
+    const left = min + (i / n) * span;
+    const right = min + ((i + 1) / n) * span;
+    if ((left + right) / 2 < start) return isLit(i) ? Math.max(left, target) : left;
+    return isLit(i) ? Math.min(right, target) : right;
+  };
+
+  const hovering = hot >= 0 && hot < n;
+  const faceValue = hovering ? stripValue(hot) : shown;
+  const faceCaption = hovering ? stripCaption(faceValue, isLit(hot)) : caption;
+
+  const onKeyDown = (e: KeyboardEvent) => {
+    const from = hot < 0 ? (below ? endFrom : endTo - 1) : hot;
+    const next: Record<string, number> = {
+      ArrowRight: hot < 0 ? from : hot + 1,
+      ArrowUp: hot < 0 ? from : hot + 1,
+      ArrowLeft: hot < 0 ? from : hot - 1,
+      ArrowDown: hot < 0 ? from : hot - 1,
+      Home: 0,
+      End: n - 1,
+    };
+    // Keys the gauge uses stay here, so page shortcuts on the same keys don't fire too.
+    if (e.key === "Escape" && open) {
+      e.stopPropagation();
+      close();
+    } else if (e.key in next) {
+      e.preventDefault();
+      e.stopPropagation();
+      pointer.current = null;
+      setByKey(true);
+      setOpen(true);
+      setHot(clamp(next[e.key], 0, n - 1));
+    }
+  };
 
   return (
     <div
       {...rest}
-      ref={ref}
+      ref={(node) => {
+        cardRef.current = node;
+        if (typeof ref === "function") ref(node);
+        else if (ref) ref.current = node;
+      }}
       data-status={status ?? "neutral"}
+      data-state={open ? "open" : "closed"}
+      onPointerEnter={(e) => {
+        onPointerEnter?.(e);
+        if (e.pointerType !== "touch") track(e);
+      }}
+      onPointerMove={(e) => {
+        onPointerMove?.(e);
+        if (e.pointerType !== "touch") track(e);
+      }}
+      onPointerDown={(e) => {
+        onPointerDown?.(e);
+        if (e.pointerType === "touch") track(e);
+      }}
+      onPointerLeave={(e) => {
+        onPointerLeave?.(e);
+        if (e.pointerType !== "touch") close();
+      }}
       className={cn(
-        "relative flex select-none flex-col overflow-hidden rounded-3xl border border-white/[0.08] p-5",
+        "relative flex select-none flex-col rounded-3xl border border-white/[0.08] p-2",
         "bg-[linear-gradient(180deg,#1b1b1d_0%,#151516_100%)]",
-        "shadow-[inset_0_1px_0_0_rgba(255,255,255,0.05),inset_0_-1px_0_0_rgba(0,0,0,0.5),0_14px_30px_-10px_rgba(0,0,0,0.5),0_1px_4px_-1px_rgba(0,0,0,0.35)]",
+        "shadow-[inset_0_1.5px_0_0_rgba(255,255,255,0.08),inset_0_-1px_0_0_rgba(0,0,0,0.5),0_14px_30px_-10px_rgba(0,0,0,0.5),0_1px_4px_-1px_rgba(0,0,0,0.35)]",
         className
       )}
-      style={{ width, maxWidth: "100%", ...style }}
+      style={{ width: WIDTH[size], maxWidth: "100%", ...style }}
     >
       <meter
         className="sr-only"
@@ -202,7 +458,7 @@ export const Gauge = forwardRef<HTMLDivElement, GaugeProps>(function Gauge(
       />
 
       {(label || description || statusWord) && (
-        <div className="flex items-start justify-between gap-3">
+        <div className="flex items-start justify-between gap-3 px-3 pb-3 pt-2">
           <div className="min-w-0">
             {label && (
               <div id={labelId} className="truncate text-sm font-medium tracking-tight text-neutral-100">
@@ -212,9 +468,9 @@ export const Gauge = forwardRef<HTMLDivElement, GaugeProps>(function Gauge(
             {description && <div className="mt-0.5 truncate text-xs text-neutral-500">{description}</div>}
           </div>
           {statusWord && status && (
-            <span className="flex h-5 shrink-0 items-center gap-1.5 rounded-md border border-white/[0.06] bg-[#070707] px-1.5 text-[11px] font-medium text-neutral-400 shadow-[inset_0_1.5px_3px_rgba(0,0,0,0.85),0_1px_0_rgba(255,255,255,0.05)]">
+            <span className="flex h-5 shrink-0 items-center gap-1.5 text-xs text-neutral-400">
               <span
-                className="size-[5px] rounded-full transition-colors duration-150"
+                className="size-1.5 rounded-full transition-colors duration-150"
                 style={{ backgroundColor: STATUS_COLOR[status] }}
               />
               {statusWord}
@@ -223,80 +479,39 @@ export const Gauge = forwardRef<HTMLDivElement, GaugeProps>(function Gauge(
         </div>
       )}
 
-      <div className="relative -mx-1 mt-3" style={{ aspectRatio: `${W} / ${H}` }}>
-        <svg viewBox={`0 0 ${W} ${H}`} className="absolute inset-0 h-full w-full overflow-visible" aria-hidden>
-          <defs>
-            <linearGradient id={`${uid}-popout`} gradientUnits="userSpaceOnUse" x1="0" y1={CY - R_GROOVE} x2="0" y2={CY + R_GROOVE}>
-              <stop offset="0%" stopColor="#f5f5f5" />
-              <stop offset="100%" stopColor="#cfcfcf" />
-            </linearGradient>
-          </defs>
-
-          {/* The tick scale: ticks inside the filled span light up. */}
-          {Array.from({ length: n }, (_, i) => {
-            const f = i * step;
-            const major = i % quarter === 0;
-            const lit = moved && f >= lo - step / 2 && f <= hi + step / 2;
-            const [x1, y1] = point(f, major ? R_MAJOR_IN : R_TICK_IN);
-            const [x2, y2] = point(f, R_TICK_OUT);
-            return (
-              <line
-                key={i}
-                x1={x1}
-                y1={y1}
-                x2={x2}
-                y2={y2}
-                stroke={lit ? "rgba(245,245,245,0.75)" : major ? "rgba(255,255,255,0.22)" : "rgba(255,255,255,0.1)"}
-                strokeWidth={major ? 1.5 : 1}
-                strokeLinecap="round"
-              />
-            );
-          })}
-
-          {/* Threshold marks: small notches just outside the scale. */}
-          {thresholds.map((t) => {
-            const [x, y] = point(frac(t), R_TICK_OUT + 6);
-            return <circle key={t} cx={x} cy={y} r="1.5" fill="rgba(255,255,255,0.4)" />;
-          })}
-
-          {/* The groove cut into the card: a lit lower lip, then the dark cut. */}
-          <path d={arc(0, 1, R_GROOVE)} fill="none" stroke="rgba(255,255,255,0.05)" strokeWidth={GROOVE} strokeLinecap="round" transform="translate(0 1)" />
-          <path d={arc(0, 1, R_GROOVE)} fill="none" stroke="#070707" strokeWidth={GROOVE} strokeLinecap="round" />
-
-          {/* The filled span rises out of the groove. */}
-          {moved && (
-            <path d={arc(lo, hi, R_GROOVE)} fill="none" stroke={`url(#${uid}-popout)`} strokeWidth={FILL} strokeLinecap="round" />
-          )}
-
-          {/* The thumb at the value: a popout disc with a dark centre. */}
-          <circle cx={thumbX} cy={thumbY + 1} r="7.5" fill="rgba(0,0,0,0.55)" />
-          <circle cx={thumbX} cy={thumbY} r="7" fill={`url(#${uid}-popout)`} stroke="rgba(0,0,0,0.25)" strokeWidth="0.75" />
-          <circle cx={thumbX} cy={thumbY} r="2" fill="#151516" />
+      <div
+        role="group"
+        tabIndex={expandOnHover ? 0 : undefined}
+        aria-label="Scale. Use the arrow keys to read each step."
+        onKeyDown={expandOnHover ? onKeyDown : undefined}
+        onFocus={(e: FocusEvent<HTMLDivElement>) => {
+          if (e.currentTarget.matches(":focus-visible")) setOpen(true);
+        }}
+        onBlur={close}
+        className="relative overflow-hidden rounded-2xl bg-[#0c0c0d] outline-none focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-white/40"
+        style={{ aspectRatio: `${W} / ${H}` }}
+      >
+        <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} className="absolute inset-0 h-full w-full" aria-hidden>
+          {stripPaths(n, 0, []).map((d, i) => (
+            <path key={i} d={d} style={{ fill: fillOf(i), transition: "fill 150ms ease-out" }} />
+          ))}
         </svg>
 
-        {/* The value in the open centre. */}
+        <style>{DIGITS_CSS}</style>
         <div
-          className="absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center"
-          style={{ left: `${(CX / W) * 100}%`, top: `${(CY / H) * 100}%` }}
+          ref={faceRef}
           aria-hidden
+          className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center"
+          style={{ transform: textShift(0) }}
         >
-          <span className={cn("font-semibold leading-none tracking-[-0.045em] text-neutral-100 tabular-nums", VALUE_TEXT[size])}>
-            {format(shown)}
+          <span className={cn(VALUE_TEXT[size], "whitespace-nowrap font-semibold leading-none tracking-[-0.045em] text-neutral-100 tabular-nums")}>
+            <Digits text={format(faceValue)} value={faceValue} live={!hovering && shown !== target} />
           </span>
-          {caption && <span className="mt-2 text-xs text-neutral-500">{caption}</span>}
+          {faceCaption != null && <span className="mt-2 text-xs text-neutral-500">{faceCaption}</span>}
         </div>
-
-        {/* Scale ends, under the ends of the groove. */}
-        <div aria-hidden className="absolute inset-x-0 bottom-0 text-[11px] text-neutral-500 tabular-nums">
-          <span className="absolute -translate-x-1/2" style={{ left: `${(point(0, R_GROOVE)[0] / W) * 100}%`, bottom: 0 }}>
-            {sign(min)}
-            {min}
-          </span>
-          <span className="absolute -translate-x-1/2" style={{ left: `${(point(1, R_GROOVE)[0] / W) * 100}%`, bottom: 0 }}>
-            {sign(max)}
-            {max}
-          </span>
-        </div>
+        <span className="sr-only" aria-live="polite">
+          {hovering && byKey ? <>{format(faceValue)}, {faceCaption}</> : null}
+        </span>
       </div>
     </div>
   );

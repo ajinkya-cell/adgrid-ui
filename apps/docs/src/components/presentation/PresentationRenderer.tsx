@@ -121,6 +121,7 @@ const WeaponWheel = dynamic(() => import("@ui/animated/WeaponWheel").then((m) =>
 const ChalkboardNotFound = dynamic(() => import("@ui/animated/ChalkboardNotFound").then((m) => m.ChalkboardNotFound));
 const Sidebar = dynamic(() => import("@ui/animated/Sidebar").then((m) => m.Sidebar));
 const CommandPalette = dynamic(() => import("@ui/animated/CommandPalette").then((m) => m.CommandPalette));
+const CommandPalette2 = dynamic(() => import("@ui/animated/CommandPalette2").then((m) => m.CommandPalette2));
 const Switch = dynamic(() => import("@ui/animated/Switch").then((m) => m.Switch));
 const Tooltip = dynamic(() => import("@ui/animated/Tooltip").then((m) => m.Tooltip));
 const Timeline = dynamic(() => import("@ui/animated/Timeline").then((m) => m.Timeline));
@@ -148,7 +149,8 @@ const LiquidGoldButton = dynamic(() => import("@ui/animated/LiquidGoldButton").t
 const LivingText = dynamic(() => import("@ui/animated/LivingText").then((m) => m.LivingText));
 const SpotlightText = dynamic(() => import("@ui/animated/spotlight-text").then((m) => m.SpotlightText));
 const InspectText = dynamic(() => import("@ui/animated/InspectText").then((m) => m.InspectText));
-const DiscCard = dynamic(() => import("@ui/animated/DiscCard").then((m) => m.DiscCard));
+const DiscCardLive = dynamic(() => import("@ui/animated/DiscCardLive").then((m) => m.DiscCardLive));
+const SelectionText = dynamic(() => import("@ui/animated/SelectionText").then((m) => m.SelectionText));
 const WeightWaveText = dynamic(() => import("@ui/animated/WeightWaveText").then((m) => m.WeightWaveText));
 const HatchedText = dynamic(() => import("@ui/animated/HatchedText").then((m) => m.HatchedText));
 const NumberTickerPlayground = dynamic(() => import("@ui/animated/number-ticker").then((m) => m.NumberTickerPlayground));
@@ -759,7 +761,7 @@ function ProgressDemo(props: any) {
 
 function GaugeDemo(props: any) {
   const size = props.size ?? "md";
-  const segments = Number(props.segments ?? 41);
+  const segments = Number(props.segments ?? 20);
   const thresholds = props.thresholds ?? true;
   return (
     <div className="flex flex-wrap items-center justify-center gap-6 p-6">
@@ -773,6 +775,8 @@ function GaugeDemo(props: any) {
         optimum={thresholds ? 20 : undefined}
         formatValue={(v) => `${Math.round(v)}%`}
         segments={segments}
+        palette={props.palette ?? "warm"}
+        expandOnHover={props.expandOnHover ?? true}
         size={size}
       />
       {/* A bipolar range: segments light left or right from zero at the top. */}
@@ -784,6 +788,8 @@ function GaugeDemo(props: any) {
         min={-100}
         max={100}
         segments={segments}
+        palette={props.palette ?? "warm"}
+        expandOnHover={props.expandOnHover ?? true}
         size={size}
       />
     </div>
@@ -1603,7 +1609,10 @@ export function PresentationRenderer({
     case "inspect-text":
       return <InspectText {...liveProps} />;
     case "disc-card":
-      return <DiscCard {...liveProps} />;
+      // Mirrors the Spotify account in .env.local; the tweaker values show until a song comes back.
+      return <DiscCardLive {...liveProps} />;
+    case "selection-text":
+      return <SelectionText {...liveProps} />;
     case "weight-wave-text":
       return <WeightWaveText {...liveProps} />;
     case "hatched-text":
@@ -2194,6 +2203,8 @@ export function PresentationRenderer({
       return <SidebarDemo liveProps={liveProps} />;
     case "command-palette":
       return <CommandPaletteDemo />;
+    case "command-palette-2":
+      return <CommandPalette2Demo {...liveProps} />;
     case "switch":
       return <SwitchDemo {...liveProps} />;
     case "otp-input":
@@ -2656,6 +2667,17 @@ function NavDemo() {
           <NavItem value="danger" icon={<IconTrash />} disabled>Delete project</NavItem>
         </NavGroup>
       </Nav>
+    </div>
+  );
+}
+
+function CommandPalette2Demo({ placeholder }: { placeholder?: string }) {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <div className="flex min-h-[500px] w-full flex-col items-center justify-center p-8">
+      <DialogButton onClick={() => setOpen(true)}>Open palette</DialogButton>
+      <CommandPalette2 open={open} onOpenChange={setOpen} placeholder={placeholder} />
     </div>
   );
 }
