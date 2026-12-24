@@ -16,12 +16,14 @@ export function Navbar() {
     function handleKeyDown(event: KeyboardEvent) {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
+        // Components shown on the page can bind the same shortcut; the site's search wins.
+        event.stopImmediatePropagation();
         toggleCommandPalette();
       }
     }
 
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
+    window.addEventListener("keydown", handleKeyDown, true);
+    return () => window.removeEventListener("keydown", handleKeyDown, true);
   }, [toggleCommandPalette]);
 
   const links = [

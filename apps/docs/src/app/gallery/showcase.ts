@@ -83,7 +83,6 @@ export const GALLERY_NEW: ShowcaseTile[] = [
     rows: 1,
     fit: "native",
     props: { size: 104, loop: true },
-    hint: { label: "drag across it to select", placement: "top-right", at: { x: 66, y: 46 }, bend: 0.4 },
   },
 
   {

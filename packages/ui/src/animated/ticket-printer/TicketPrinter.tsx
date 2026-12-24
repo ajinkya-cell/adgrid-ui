@@ -17,11 +17,11 @@ import {
 } from "react";
 import { animate, motion, useMotionValue, useMotionValueEvent, useReducedMotion, useTransform } from "framer-motion";
 import { cn } from "../../lib/utils";
-import { ago, buildTime, firstLine } from "./format";
+import { ago, firstLine } from "./format";
 import { Ticket } from "./Ticket";
 import { MAX_HISTORY, type Deploy, type DeploySource } from "./types";
 
-// Your last deploy, on a ticket hanging out of a printer. Hover (or focus, or tap) and the printer
+// Your last deploy, on a train ticket hanging out of a printer. Hover (or focus, or tap) and the printer
 // feeds out the tickets before it, the strip curling a little more under its own weight with each
 // one. A new deploy prints live: the paper comes out a line at a time in the jerky steps of a
 // thermal head, gets stamped, and the ticket below it tears off along the perforation and drops.
@@ -35,22 +35,18 @@ import { MAX_HISTORY, type Deploy, type DeploySource } from "./types";
 // `feed`: how much paper is out of the slot, in px.
 
 /** Everything is laid out in cqw of the printer's width. */
-const TICKET_H = 46;
-const SLOT_Y = 35.6;
+const TICKET_H = 44.4;
+const SLOT_Y = 14.8;
 /** Degrees each hinge bends once a full ticket hangs below it, at full weight. */
 const CURL = 3;
 /** Feed steps per ticket while printing. */
 const STEPS = 12;
 
 const MINUTE = 60_000;
-const DEFAULT_LABELS = { latest: "Last deploy", recent: "Deploy history", empty: "No deploys yet" };
+const DEFAULT_LABELS = { latest: "Last deploy", empty: "No deploys yet" };
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
-
-// Kept in a .tsx file on purpose: the docs Tailwind pass only scans .tsx for class names.
-const EYEBROW = "text-[clamp(10px,3cqw,13px)] font-medium uppercase leading-none tracking-[0.08em] text-[#888]";
-const READOUT = "font-mono text-[clamp(9px,2.6cqw,11.5px)] font-semibold uppercase leading-none tracking-[0.12em]";
 
 const VERCEL_PATH = "M12 2.5 23 21.5H1z";
 const GITHUB_PATH =
@@ -70,8 +66,8 @@ export interface TicketPrinterProps extends Omit<HTMLAttributes<HTMLElement>, "c
   deploys: Deploy[];
   /** Project name in the header. Defaults to the latest deploy's. */
   project?: string;
-  /** Where the deploys come from; picks the header icon. */
-  source?: DeploySource;
+  /** Adds the mark of where the deploys come from next to the project name. */
+  source?: DeploySource | "none";
   /** How many earlier tickets the hover feeds out, 0–4. */
   history?: number;
   /** Override any of the card's words, for localisation. */
@@ -86,8 +82,8 @@ export const TicketPrinter = forwardRef<HTMLElement, TicketPrinterProps>(functio
   {
     deploys,
     project,
-    source = "vercel",
-    history = 3,
+    source = "none",
+    history = 2,
     labels,
     open: forced,
     pending = false,
@@ -332,13 +328,6 @@ export const TicketPrinter = forwardRef<HTMLElement, TicketPrinterProps>(functio
     return () => clearInterval(id);
   }, []);
 
-  const open = useMotionValue(isOpen ? 1 : 0);
-  useEffect(() => {
-    const controls = animate(open, isOpen ? 1 : 0, { duration: still ? 0.15 : 0.3, ease: "easeOut" });
-    return () => controls.stop();
-  }, [isOpen, still, open]);
-  const latestOpacity = useTransform(open, [0, 0.5], [1, 0]);
-  const recentOpacity = useTransform(open, [0.5, 1], [0, 1]);
   const glow = useTransform(heat, [0, 1], [0, 0.9]);
 
   const top = shown[0];
@@ -350,11 +339,10 @@ export const TicketPrinter = forwardRef<HTMLElement, TicketPrinterProps>(functio
       : building
         ? "Building"
         : top
-          ? [top.status === "error" ? "Failed" : top.status === "canceled" ? "Canceled" : "Ready", ago(top.date, now)].filter(Boolean).join(" · ")
+          ? ago(top.date, now)
           : finished.length
-            ? " "
+            ? null
             : words.empty;
-  const took = !job && !building && top ? buildTime(top.duration) : null;
   const name = project ?? deploys[0]?.project ?? top?.project;
   const label = top ? `${words.latest}: ${firstLine(top.message) ?? top.project ?? ""} (${top.status})` : words.latest;
 
@@ -436,60 +424,43 @@ export const TicketPrinter = forwardRef<HTMLElement, TicketPrinterProps>(functio
       ref={setRoot}
       tabIndex={-1}
       aria-label={label}
-      className={cn("relative isolate w-full max-w-[380px] select-none text-left outline-none [container-type:inline-size]", className)}
-      style={{ aspectRatio: "100 / 86", ...style }}
+      className={cn("relative isolate w-full max-w-[460px] select-none text-left outline-none [container-type:inline-size]", className)}
+      style={{ aspectRatio: "100 / 61", ...style }}
       {...rest}
       {...handlers}
     >
       {/* The printer. */}
       <div
-        className="absolute inset-x-0 top-0 h-[40cqw] rounded-[6cqw]"
+        className="absolute inset-x-0 top-0 h-[20cqw] rounded-[6.1cqw]"
         style={{
-          background: "repeating-linear-gradient(135deg, rgba(255,255,255,0.013) 0 1px, transparent 1px 4px), linear-gradient(180deg, #1c1c1c, #121212)",
-          boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.06), inset 0 1px 0 rgba(255,255,255,0.08), 0 24px 40px -22px rgba(0,0,0,0.9)",
+          background: "repeating-linear-gradient(135deg, rgba(255,255,255,0.013) 0 1px, transparent 1px 4px), linear-gradient(180deg, #242424, #1c1c1c 30%, #121212)",
+          boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.06), inset 0 1px 0 rgba(255,255,255,0.13), 0 24px 40px -22px rgba(0,0,0,0.9)",
         }}
       >
-        <header className="absolute inset-x-[5.5cqw] top-[5.5cqw] flex items-center justify-between gap-4">
-          <div className="flex min-w-0 items-center gap-[2cqw]">
-            <svg viewBox="0 0 24 24" aria-hidden className="size-[clamp(11px,3.4cqw,14px)] shrink-0 text-[#d6d6d6]">
+        <header className="absolute inset-x-[5.2cqw] top-0 flex h-[12.6cqw] items-center gap-[2.4cqw] text-[clamp(11px,3.15cqw,15px)] leading-[1.3]">
+          <span
+            aria-hidden
+            className={cn("size-[clamp(6px,1.75cqw,8px)] shrink-0 rounded-full transition-[background-color,box-shadow] duration-300", (state === "building" || state === "printing") && "animate-pulse")}
+            style={{ backgroundColor: LED[state], boxShadow: state === "idle" ? "none" : `0 0 9px ${LED[state]}` }}
+          />
+          {source !== "none" && (
+            <svg viewBox="0 0 24 24" aria-hidden className="size-[1em] shrink-0 text-[#d8d4ca]">
               <path fill="currentColor" d={source === "github" ? GITHUB_PATH : VERCEL_PATH} />
             </svg>
-            <span className="relative">
-              <motion.span style={{ opacity: latestOpacity }} className={cn(EYEBROW, "block whitespace-nowrap")}>
-                {words.latest}
-              </motion.span>
-              <motion.span aria-hidden style={{ opacity: recentOpacity }} className={cn(EYEBROW, "absolute left-0 top-0 whitespace-nowrap")}>
-                {words.recent}
-              </motion.span>
-            </span>
-          </div>
-          {name && <span className="min-w-0 truncate text-[clamp(10px,3cqw,13px)] font-medium leading-none text-[#aaa]">{name}</span>}
+          )}
+          {name && <span className="min-w-0 truncate font-medium text-[#d8d4ca]">{name}</span>}
+          {readout && <span className="ml-auto shrink-0 text-[#8f8f8f]">{readout}</span>}
         </header>
 
-        {/* Readout well. */}
-        <div className="absolute inset-x-[5.5cqw] top-[14cqw] flex h-[9.5cqw] items-center justify-between gap-3 rounded-[2.6cqw] bg-[#0a0a0a] px-[3.4cqw] shadow-[inset_0_0.5cqw_1cqw_rgba(0,0,0,0.85),inset_0_0_0_1px_rgba(0,0,0,0.6),0_1px_0_rgba(255,255,255,0.05)]">
-          <div className="flex min-w-0 items-center gap-[2.2cqw]">
-            <span
-              aria-hidden
-              className={cn("size-[clamp(6px,1.9cqw,8px)] shrink-0 rounded-full transition-[background-color,box-shadow] duration-300", (state === "building" || state === "printing") && "animate-pulse")}
-              style={{ backgroundColor: LED[state], boxShadow: state === "idle" ? "none" : `0 0 6px ${LED[state]}, 0 0 1px ${LED[state]}` }}
-            />
-            <span className={cn(READOUT, "truncate")} style={{ color: state === "error" ? "#ff8a80" : "#d8d4ca" }}>
-              {readout}
-            </span>
-          </div>
-          {took && <span className={cn(READOUT, "shrink-0 text-[#6a6a6a]")}>{took}</span>}
-        </div>
-
         {/* The slot: a dark mouth with the print head glowing in it while it works. */}
-        <div className="absolute inset-x-[5cqw] top-[33.4cqw] h-[3.4cqw] rounded-full bg-[#030303] shadow-[inset_0_0.5cqw_0.7cqw_rgba(0,0,0,1),0_1px_0_rgba(255,255,255,0.07)]">
-          <motion.div className="absolute inset-x-[10%] top-[38%] h-[0.5cqw] rounded-full bg-[#ff9a3d] blur-[0.6cqw]" style={{ opacity: glow }} />
+        <div className="absolute inset-x-[3cqw] top-[12.8cqw] h-[3.5cqw] rounded-full bg-[#030303] shadow-[inset_0_0.6cqw_0.6cqw_rgba(0,0,0,1),0_1px_0_rgba(255,255,255,0.09)]">
+          <motion.div className="absolute inset-x-[10%] top-[30%] h-[0.5cqw] rounded-full bg-[#ff9a3d] blur-[0.6cqw]" style={{ opacity: glow }} />
         </div>
       </div>
 
       {/* Paper. Clipped at the slot so what's still inside the printer doesn't show. */}
       <div
-        className="pointer-events-none absolute inset-x-[8cqw] h-0"
+        className="pointer-events-none absolute inset-x-[5.2cqw] h-0"
         style={{ top: `${SLOT_Y}cqw`, clipPath: "polygon(-200% 0, 300% 0, 300% 6000px, -200% 6000px)", perspective: "180cqw", perspectiveOrigin: "50% 0" }}
       >
         <div className="pointer-events-auto absolute inset-x-0 top-0 h-0" style={{ transformStyle: "preserve-3d" }}>
@@ -498,10 +469,9 @@ export const TicketPrinter = forwardRef<HTMLElement, TicketPrinterProps>(functio
           </div>
         </div>
       </div>
-      {/* The slot's lower lip, over the paper, and the shadow it throws on it. */}
-      <div className="pointer-events-none absolute inset-x-[5cqw] top-[35.2cqw] h-[1.6cqw] rounded-b-full bg-[#030303]" />
+      {/* The shadow the slot throws on the paper. */}
       <div
-        className="pointer-events-none absolute inset-x-[8cqw] top-[36.6cqw] h-[3cqw] bg-[linear-gradient(180deg,rgba(0,0,0,0.45),rgba(0,0,0,0))] transition-opacity duration-300"
+        className="pointer-events-none absolute inset-x-[5.2cqw] top-[14.8cqw] h-[3.5cqw] bg-[linear-gradient(180deg,rgba(0,0,0,0.5),rgba(0,0,0,0))] transition-opacity duration-300"
         style={{ opacity: shown.length || job ? 1 : 0 }}
       />
 

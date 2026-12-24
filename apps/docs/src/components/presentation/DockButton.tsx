@@ -26,13 +26,13 @@ export function DockButton({
     >
       {icon}
       <motion.span
-        className="pointer-events-none absolute right-0 top-10 hidden whitespace-nowrap rounded-md border border-white/10 bg-neutral-950/95 px-2.5 py-1.5 font-mono text-[10px] uppercase tracking-[0.16em] text-white/70 shadow-2xl backdrop-blur-xl group-hover:block"
+        className="pointer-events-none absolute right-0 top-10 hidden whitespace-nowrap rounded-md border border-white/10 bg-neutral-950/95 px-2.5 py-1.5 font-poppins text-[12px] font-medium leading-4 text-white/85 shadow-2xl backdrop-blur-xl group-hover:block"
         initial={{ opacity: 0, y: -4, filter: "blur(4px)" }}
         animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
         transition={{ type: "spring", duration: 0.18, bounce: 0 }}
       >
         {label}
-        {shortcut && <span className="ml-2 text-white/30">{shortcut}</span>}
+        {shortcut && <span className="ml-2 font-normal text-white/45">{shortcut}</span>}
       </motion.span>
     </button>
   );

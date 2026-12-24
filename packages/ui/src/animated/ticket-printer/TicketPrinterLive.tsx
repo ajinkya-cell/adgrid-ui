@@ -28,7 +28,7 @@ export interface TicketPrinterLiveProps extends Omit<TicketPrinterProps, "deploy
   simulate?: boolean;
 }
 
-export function TicketPrinterLive({ endpoint = "/api/recent-deploys", refreshInterval = 30_000, fallback, simulate = false, history = 3, source, project, ...props }: TicketPrinterLiveProps) {
+export function TicketPrinterLive({ endpoint = "/api/recent-deploys", refreshInterval = 30_000, fallback, simulate = false, history = 2, project, ...props }: TicketPrinterLiveProps) {
   const [feed, setFeed] = useState<DeployFeed | "failed" | null>(null);
   const samples = useSimulatedDeploys(simulate && feed === "failed");
 
@@ -73,7 +73,6 @@ export function TicketPrinterLive({ endpoint = "/api/recent-deploys", refreshInt
     <TicketPrinter
       deploys={live?.deploys ?? (feed === "failed" ? fallback ?? samples : [])}
       pending={feed === null}
-      source={source ?? live?.source ?? undefined}
       project={project ?? live?.project ?? undefined}
       history={history}
       {...props}

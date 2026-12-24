@@ -7,35 +7,34 @@ import {
   useMemo,
   useRef,
   useState,
+  type CSSProperties,
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
 } from "react";
 import {
-  IconAlertTriangle,
-  IconBrandGithubFilled,
-  IconBrandX,
-  IconCheck,
-  IconCompassFilled,
-  IconCopyFilled,
-  IconCornerDownLeft,
-  IconDownloadFilled,
-  IconHomeFilled,
-  IconLayoutGridFilled,
-  IconLayoutSidebarRight,
-  IconLayoutSidebarRightFilled,
-  IconPaletteFilled,
-  IconSearch,
-  IconVolume,
-  IconVolumeOff,
-} from "@tabler/icons-react";
+  ArrowUpRight01Icon,
+  Copy01Icon,
+  DashboardSquare01Icon,
+  File01Icon,
+  GithubIcon,
+  Home03Icon,
+  Mail01Icon,
+  NewTwitterIcon,
+  PencilEdit02Icon,
+  Search01Icon,
+  SidebarRightIcon,
+  VolumeHighIcon,
+  VolumeOffIcon,
+} from "@hugeicons/core-free-icons";
+import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import { cn } from "../lib/utils";
 import { rankMatches } from "../primitives/search";
+import { GasButton } from "./GasButton";
 
-// The second command palette: a wide sheet of smoked glass split in two. The list is on the left,
-// every row led by a small app icon; the right side shows the highlighted item large, with its
-// facts underneath and the action Enter will run. One highlight slides between rows, and the
-// preview settles in behind it. An item with a `doneLabel` (copying, say) keeps the palette open
-// and confirms in the action bar.
+// The second command palette: a list on the left, a picture of where you are about to go on the
+// right. Every item has a Huge icon in its own pastel; the controls stay grey, so colour always
+// means a destination. The button that says what Enter will do is filled with gas in the colour of
+// the highlighted item. `color={false}` turns all of it black and white. An item with a `doneLabel` (copying, say) keeps the palette open and confirms there.
 //
 // A native <dialog> gives the focus trap, Escape and focus return. The search field keeps focus
 // throughout; the list is driven through aria-activedescendant.
@@ -45,21 +44,19 @@ export interface CommandPalette2Item {
   label: string;
   /** Heading the row sits under. Default "Results". */
   group?: string;
-  /** Word at the end of the row: "Page", "Link", "Action". */
-  type?: string;
-  /** Glyph for the app icon, any size. */
-  icon?: ReactNode;
-  /** Colour of the app icon, any CSS colour. Default graphite. */
+  /** Any icon from @hugeicons/core-free-icons. */
+  icon?: IconSvgElement;
+  /** Colour of the icon, any CSS colour. Pastels read best. Default near-white. */
   color?: string;
-  /** A line under the title in the preview. */
+  /** A few sentences under the title in the preview. Up to four lines show. */
   description?: string;
-  /** Replaces the large icon in the preview, e.g. an <img>. It fills the stage. */
+  /** Picture of the destination, shown full width. Without one, the icon is shown large. */
+  image?: string;
+  /** Anything else to show in place of the picture. */
   preview?: ReactNode;
-  /** Extra rows in the preview, after Type and In. */
-  details?: { label: string; value: ReactNode }[];
   /** Extra words the search matches but doesn't show. */
   keywords?: string[];
-  /** What Enter does, shown in the action bar. Default "Open". */
+  /** What Enter does. Default "Open", or "Open link" for full links. */
   actionLabel?: string;
   /** Keeps the palette open after running and shows this, e.g. "Copied". */
   doneLabel?: string;
@@ -76,12 +73,12 @@ export interface CommandPalette2Props {
   onOpenChange?: (open: boolean) => void;
   items?: CommandPalette2Item[];
   placeholder?: string;
+  /** Pastel icons, matching gas in the button, and pictures in colour. Off is black and white. Default true. */
+  color?: boolean;
   /** Start with the preview side showing. Default true. */
   defaultPreview?: boolean;
   /** Start with the soft tick on moves switched on. Default false. */
   defaultSound?: boolean;
-  /** Extra round buttons beside the preview and sound toggles. */
-  controls?: ReactNode;
   /** Handles internal urls, e.g. a router push. Defaults to a full page load. */
   onNavigate?: (url: string) => void;
   /** Render in place instead of as a modal. */
@@ -90,29 +87,38 @@ export interface CommandPalette2Props {
 }
 
 const EXIT_MS = 180;
+/** How long the palette stays after a page is chosen. */
+const LEAVE_MS = 240;
 const DONE_MS = 1600;
-const GRAPHITE = "#4a4a4f";
 
 const CSS = `
-@keyframes v-cp2-settle{from{opacity:0;transform:scale(0.94);filter:blur(3px)}}
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@400..600&family=Geist+Mono:wght@400..500&display=swap');
+@keyframes v-cp2-shot{from{opacity:0;transform:translateY(calc(var(--cp2-dir)*14px)) scale(1.015)}}
 @keyframes v-cp2-text{from{opacity:0;transform:translateY(4px);filter:blur(2px)}}
-.v-cp2-settle{animation:v-cp2-settle 250ms cubic-bezier(0.22,1,0.36,1) both}
+.v-cp2,.v-cp2 .v-cp2-action{font-family:Geist,ui-sans-serif,system-ui,sans-serif}
+.v-cp2-mono{font-family:"Geist Mono",ui-monospace,monospace}
+.v-cp2-shot{animation:v-cp2-shot 280ms cubic-bezier(0.22,1,0.36,1) both}
 .v-cp2-text{animation:v-cp2-text 250ms cubic-bezier(0.22,1,0.36,1) both}
 .v-cp2-list{
-  --top:0px;--bottom:0px;
-  mask-image:linear-gradient(180deg,transparent 0,#000 var(--top),#000 calc(100% - var(--bottom)),transparent 100%);
+  --cp2-top:0px;--cp2-bottom:0px;
+  mask-image:linear-gradient(180deg,transparent 0,#000 var(--cp2-top),#000 calc(100% - var(--cp2-bottom)),transparent 100%);
 }
 @media (prefers-reduced-motion:reduce){
-  .v-cp2-settle,.v-cp2-text{animation:none}
+  .v-cp2-shot,.v-cp2-text{animation:none}
 }`;
+
+const FOCUS = "outline-none focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-white/50";
 
 const isLink = (url?: string) => !!url && /^https?:\/\//.test(url);
 
-/** Matches in rank order, gathered under their headings; `ordered` is the order on screen. */
+/**
+ * Matches in rank order, gathered under their headings; `ordered` is the order on screen.
+ * Descriptions are left out: they mention other items, so they would match nearly everything.
+ */
 function search(items: CommandPalette2Item[], query: string) {
   const groups = new Map<string, CommandPalette2Item[]>();
   const matches = rankMatches(items, query, (i) => i.label, (i) =>
-    [i.label, i.group, i.type, i.description, ...(i.keywords ?? [])].filter(Boolean).join(" ")
+    [i.label, i.group, ...(i.keywords ?? [])].filter(Boolean).join(" ")
   );
   for (const item of matches) {
     const key = item.group ?? "Results";
@@ -138,36 +144,11 @@ function playTick(ctx: AudioContext) {
 
 // ─── Parts ──────────────────────────────────────────────────────────────────
 
-function AppIcon({ item, large }: { item: CommandPalette2Item; large?: boolean }) {
-  const color = item.color ?? GRAPHITE;
-  return (
-    <span
-      aria-hidden
-      className={cn(
-        "grid shrink-0 place-items-center text-white",
-        large
-          ? "size-[84px] rounded-[22px] [&_svg]:size-10 shadow-[inset_0_1.5px_0_rgba(255,255,255,0.3),inset_0_-1px_0_rgba(0,0,0,0.2),0_16px_28px_-10px_rgba(0,0,0,0.6),0_2px_6px_rgba(0,0,0,0.3)]"
-          : "size-[26px] rounded-[7px] [&_svg]:size-[15px] shadow-[inset_0_1px_0_rgba(255,255,255,0.28),inset_0_-1px_0_rgba(0,0,0,0.2),0_1px_2px_rgba(0,0,0,0.4)]"
-      )}
-      style={{
-        backgroundImage: `linear-gradient(180deg, color-mix(in oklab, ${color}, white 16%), color-mix(in oklab, ${color}, black 14%))`,
-      }}
-    >
-      {item.icon ?? <IconCompassFilled />}
-    </span>
-  );
+function Icon({ icon, size, color, className }: { icon: IconSvgElement; size: number; color?: string; className?: string }) {
+  return <HugeiconsIcon icon={icon} size={size} strokeWidth={1.5} color={color ?? "currentColor"} aria-hidden="true" className={cn("shrink-0", className)} />;
 }
 
-function Key({ children }: { children: ReactNode }) {
-  return (
-    <kbd className="inline-grid h-6 min-w-6 place-items-center rounded-md border border-white/[0.1] bg-white/[0.08] px-1.5 font-sans text-[11px] font-medium leading-none text-neutral-300 [&_svg]:size-3.5">
-      {children}
-    </kbd>
-  );
-}
-
-/** The round buttons at the bottom left. */
-function RoundToggle({ label, pressed, onToggle, children }: { label: string; pressed: boolean; onToggle: () => void; children: ReactNode }) {
+function Toggle({ label, pressed, onToggle, icon }: { label: string; pressed: boolean; onToggle: () => void; icon: IconSvgElement }) {
   return (
     <button
       type="button"
@@ -178,49 +159,67 @@ function RoundToggle({ label, pressed, onToggle, children }: { label: string; pr
       onMouseDown={(e) => e.preventDefault()}
       onClick={onToggle}
       className={cn(
-        "grid size-10 cursor-pointer place-items-center rounded-full border border-white/[0.1] bg-white/[0.05] outline-none [&_svg]:size-[18px]",
-        "shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_2px_6px_rgba(0,0,0,0.25)]",
-        "transition-[background-color,color,scale] duration-150 hover:bg-white/[0.1] active:scale-95 motion-reduce:active:scale-100",
-        "focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-white/40",
-        pressed ? "text-neutral-100" : "text-neutral-500"
+        "grid size-9 cursor-pointer place-items-center rounded-[10px] transition-[background-color,color,scale] duration-150 hover:bg-white/[0.08] active:scale-[0.97] motion-reduce:active:scale-100",
+        FOCUS,
+        pressed ? "text-neutral-100" : "text-[#8f8f93]"
       )}
     >
-      {children}
+      <Icon icon={icon} size={19} />
     </button>
   );
 }
 
-function Fact({ label, children }: { label: string; children: ReactNode }) {
+/** What Enter will do. */
+function ActionButton({ label, color = "#c4c4c4", burst, onRun, className }: { label: string; color?: string; burst: number; onRun: () => void; className?: string }) {
   return (
-    <div className="flex h-10 items-center justify-between gap-4 border-t border-white/[0.07] text-[13px] last:border-b">
-      <dt className="shrink-0 text-neutral-400">{label}</dt>
-      <dd className="min-w-0 truncate font-medium text-neutral-100">{children}</dd>
-    </div>
+    <GasButton color={color} burst={burst} onMouseDown={(e) => e.preventDefault()} onClick={onRun} className={cn("v-cp2-action", FOCUS, className)}>
+      <span key={label} className="v-cp2-text">
+        {label}
+      </span>
+    </GasButton>
   );
+}
+
+/** The picture of the destination; the icon stands in when there is none or it won't load. */
+function Stage({ item }: { item: CommandPalette2Item }) {
+  const [failed, setFailed] = useState(false);
+  if (item.preview != null) return <>{item.preview}</>;
+  if (item.image && !failed) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img src={item.image} alt="" draggable={false} onError={() => setFailed(true)} className="size-full object-cover object-top" />
+    );
+  }
+  return <Icon icon={item.icon ?? File01Icon} size={96} color={item.color} />;
 }
 
 // ─── Default content ────────────────────────────────────────────────────────
 
 const INSTALL = "npx shadcn@latest add https://www.voidui.in/r/command-palette-2.json";
 
-const defaultItems: CommandPalette2Item[] = [
-  { id: "home", label: "Home", group: "Pages", type: "Page", icon: <IconHomeFilled />, color: "#f59331", description: "Back to the start", url: "/" },
-  { id: "gallery", label: "Gallery", group: "Pages", type: "Page", icon: <IconLayoutGridFilled />, color: "#ef5570", description: "Every component, playable", url: "/gallery", keywords: ["components"] },
-  { id: "start", label: "Getting started", group: "Pages", type: "Page", icon: <IconCompassFilled />, color: "#3d9be9", description: "The idea, and your first component", url: "/getting-started", keywords: ["docs", "guide"] },
-  { id: "install", label: "Installation", group: "Pages", type: "Page", icon: <IconDownloadFilled />, color: "#6f7f95", description: "Set up with the shadcn CLI", url: "/installation", keywords: ["cli", "setup"] },
-  { id: "theming", label: "Theming", group: "Pages", type: "Page", icon: <IconPaletteFilled />, color: "#e0559f", description: "Tokens, surfaces and type", url: "/theming", keywords: ["colour", "color", "tokens"] },
-  { id: "github", label: "GitHub", group: "Elsewhere", type: "Link", icon: <IconBrandGithubFilled />, description: "github.com/ajinkya-cell", actionLabel: "Open link", url: "https://github.com/ajinkya-cell" },
-  { id: "x", label: "X (Twitter)", group: "Elsewhere", type: "Link", icon: <IconBrandX />, description: "x.com", actionLabel: "Open link", url: "https://x.com" },
+export const commandPalette2Items: CommandPalette2Item[] = [
+  { id: "home", label: "Home", group: "Pages", icon: Home03Icon, color: "#ffc7a6", description: "An open source set of React components with some weight to them, built on springs, shaders and sound. Read why it exists, see a few featured pieces and meet the person behind it.", url: "/" },
+  { id: "gallery", label: "Gallery", group: "Pages", icon: DashboardSquare01Icon, color: "#cfbfff", description: "The components, running live on one page. Hover, click and drag them right there, then open any one of them full size to try its settings.", url: "/gallery", keywords: ["components"] },
+  { id: "roughly", label: "Roughly", group: "Pages", icon: PencilEdit02Icon, color: "#ffb3c9", description: "Hand-drawn marks for real text: underlines, circles, highlights, arrows, brackets, sticky notes and handwriting. Adjust one on the page until it looks right, then copy it into your project.", url: "/roughly", keywords: ["sketch", "annotations"] },
+  { id: "contact", label: "Contact", group: "Pages", icon: Mail01Icon, color: "#a6e9c5", description: "Who makes Void UI, a few other projects, and the tools behind them. Send an email, book a call, or find the links to GitHub, LinkedIn and X.", url: "/contact", keywords: ["email", "about"] },
+  { id: "github", label: "GitHub", group: "Elsewhere", icon: GithubIcon, color: "#a8d3ff", description: "The GitHub profile behind Void UI, with this library and other projects. Opens in a new tab.", url: "https://github.com/ajinkya-cell" },
+  { id: "x", label: "X (Twitter)", group: "Elsewhere", icon: NewTwitterIcon, color: "#9fe6e6", description: "@ajinkyacell on X. Opens in a new tab.", url: "https://x.com/ajinkyacell" },
   {
     id: "copy",
     label: "Copy install command",
     group: "Elsewhere",
-    type: "Action",
-    icon: <IconCopyFilled />,
-    color: "#2fb865",
-    description: INSTALL,
+    icon: Copy01Icon,
+    color: "#d2ec9c",
+    description: "Puts the shadcn command on your clipboard. Run it in your project and the source of this palette is yours to edit.",
+    preview: (
+      <code className="v-cp2-mono px-6 text-base leading-[1.7] [overflow-wrap:anywhere]">
+        npx shadcn@latest add
+        <br />
+        https://www.voidui.in/r/command-palette-2.json
+      </code>
+    ),
     keywords: ["clipboard", "npx", "cli"],
-    actionLabel: "Copy command",
+    actionLabel: "Copy",
     doneLabel: "Copied",
     onSelect: () => navigator.clipboard.writeText(INSTALL),
   },
@@ -232,11 +231,11 @@ export function CommandPalette2({
   open,
   defaultOpen = false,
   onOpenChange,
-  items = defaultItems,
-  placeholder = "Search pages, links and actions…",
+  items = commandPalette2Items,
+  placeholder = "Search or jump to",
+  color = true,
   defaultPreview = true,
   defaultSound = false,
-  controls,
   onNavigate,
   inline = false,
   className,
@@ -246,10 +245,13 @@ export function CommandPalette2({
   const isOpen = inline || (open ?? ownOpen);
 
   const [query, setQuery] = useState("");
-  const [index, setIndex] = useState(0);
+  // `dir` is the way the highlight last moved, so the preview can arrive from that side.
+  const [cursor, setCursor] = useState({ index: 0, dir: 1 });
   const [preview, setPreview] = useState(defaultPreview);
   const [sound, setSound] = useState(defaultSound);
   const [result, setResult] = useState<{ id: string; ok: boolean } | null>(null);
+  // Goes up each time a row or Enter runs an item, so the button shows the press.
+  const [burst, setBurst] = useState(0);
 
   const dialogRef = useRef<HTMLDialogElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -257,6 +259,7 @@ export function CommandPalette2({
   const highlightRef = useRef<HTMLSpanElement>(null);
   const audio = useRef<AudioContext | null>(null);
   const resultTimer = useRef(0);
+  const leaveTimer = useRef(0);
   // How the next highlight move behaves: keys scroll to it, searches place it without sliding.
   const nextMove = useRef<"slide" | "scroll" | "place">("place");
 
@@ -264,8 +267,9 @@ export function CommandPalette2({
   const listId = `${baseId}-list`;
   const optionId = (id: string) => `${baseId}-option-${id}`;
 
-  const { groups, ordered } = useMemo(() => search(items, query), [items, query]);
-  const activeIndex = Math.min(index, ordered.length - 1);
+  const shown = useMemo(() => (color ? items : items.map((item) => ({ ...item, color: undefined }))), [items, color]);
+  const { groups, ordered } = useMemo(() => search(shown, query), [shown, query]);
+  const activeIndex = Math.min(cursor.index, ordered.length - 1);
   const active = ordered[activeIndex];
   const activeId = active ? optionId(active.id) : undefined;
 
@@ -290,8 +294,8 @@ export function CommandPalette2({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [inline, controlled, isOpen, setOpen]);
 
-  // Open: showModal, then flip to "open" a frame later so the entrance transitions. Close: play
-  // the exit, then close the element and start fresh. The page is held still meanwhile.
+  // Open: showModal, then flip to "open" a frame later so the entrance transitions. The page is
+  // held still meanwhile.
   useEffect(() => {
     const dialog = dialogRef.current;
     if (inline || !dialog || !isOpen) return;
@@ -308,26 +312,55 @@ export function CommandPalette2({
     };
   }, [inline, isOpen]);
 
+  // Closing the palette while it is on its way to a page calls that off.
+  useEffect(
+    () => () => {
+      window.clearTimeout(leaveTimer.current);
+      leaveTimer.current = 0;
+    },
+    [isOpen]
+  );
+
+  /** Start fresh next time. */
+  const reset = useCallback(() => {
+    nextMove.current = "place";
+    setQuery("");
+    setCursor({ index: 0, dir: 1 });
+    setResult(null);
+  }, []);
+
+  // Close: let the exit play, then close the element.
   useEffect(() => {
     const dialog = dialogRef.current;
     if (inline || isOpen || !dialog?.open) return;
     const timer = window.setTimeout(() => {
       dialog.close();
-      nextMove.current = "place";
-      setQuery("");
-      setIndex(0);
-      setResult(null);
+      reset();
     }, EXIT_MS);
     return () => window.clearTimeout(timer);
-  }, [inline, isOpen]);
+  }, [inline, isOpen, reset]);
+
+  // The browser can close a dialog on its own, e.g. a second Escape. Its event can also arrive
+  // late, after the palette has been opened again, so check it really is closed.
+  const onClosed = () => {
+    if (!isOpen || dialogRef.current?.open) return;
+    reset();
+    setOpen(false);
+  };
+
+  // Fetch the pictures once the palette opens, so moving down the list doesn't wait for them.
+  useEffect(() => {
+    if (!isOpen || !preview) return;
+    for (const { image } of items) if (image) new Image().src = image;
+  }, [isOpen, preview, items]);
 
   /** Fade the ends of the list only where there is more to scroll to. */
   const updateFade = useCallback(() => {
     const list = listRef.current;
     if (!list) return;
     const below = list.scrollHeight - list.clientHeight - list.scrollTop;
-    list.style.setProperty("--top", `${Math.min(28, Math.max(0, list.scrollTop))}px`);
-    list.style.setProperty("--bottom", `${Math.min(28, Math.max(0, below))}px`);
+    list.style.setProperty("--cp2-top", `${Math.min(28, Math.max(0, list.scrollTop))}px`);
+    list.style.setProperty("--cp2-bottom", `${Math.min(28, Math.max(0, below))}px`);
   }, []);
 
   useEffect(() => {
@@ -349,7 +382,6 @@ export function CommandPalette2({
       nextMove.current = "slide";
       bar.style.transitionDuration = how === "place" ? "0ms" : "";
       bar.style.transform = `translateY(${row.offsetTop}px)`;
-      bar.style.height = `${row.offsetHeight}px`;
       if (how === "scroll") {
         // The first row brings its heading into view with it.
         if (activeIndex === 0) listRef.current?.scrollTo({ top: 0 });
@@ -363,32 +395,55 @@ export function CommandPalette2({
     () => () => {
       window.clearTimeout(resultTimer.current);
       void audio.current?.close();
+      audio.current = null;
     },
     []
   );
 
+  const find = (text: string) => {
+    nextMove.current = "place";
+    setQuery(text);
+    setCursor({ index: 0, dir: 1 });
+    setResult(null);
+    listRef.current?.scrollTo({ top: 0 });
+  };
+
+  const tick = () => {
+    if (!sound) return;
+    audio.current ??= new AudioContext();
+    playTick(audio.current);
+  };
+
   const moveTo = (next: number, how: "slide" | "scroll") => {
     if (!ordered.length) return;
-    const wrapped = (next + ordered.length) % ordered.length;
-    if (wrapped === activeIndex) return;
+    const index = (next + ordered.length) % ordered.length;
+    if (index === activeIndex) return;
     nextMove.current = how;
-    setIndex(wrapped);
+    setCursor({ index, dir: next > activeIndex ? 1 : -1 });
     setResult(null);
-    if (sound) {
-      audio.current ??= new AudioContext();
-      playTick(audio.current);
-    }
+    tick();
   };
 
   const run = async (item: CommandPalette2Item) => {
-    if (item.url) {
-      if (isLink(item.url)) window.open(item.url, "_blank", "noopener,noreferrer");
-      else if (onNavigate) onNavigate(item.url);
-      else window.location.assign(item.url);
-    }
+    if (leaveTimer.current) return;
+    tick();
+    // Links open at once: browsers block a new tab that comes later than the click.
+    if (isLink(item.url)) window.open(item.url, "_blank", "noopener,noreferrer");
     if (!item.doneLabel) {
       void item.onSelect?.();
-      if (!inline) setOpen(false);
+      // Stay just long enough to see the button respond.
+      const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      leaveTimer.current = window.setTimeout(
+        () => {
+          leaveTimer.current = 0;
+          if (item.url && !isLink(item.url)) {
+            if (onNavigate) onNavigate(item.url);
+            else window.location.assign(item.url);
+          }
+          if (!inline) setOpen(false);
+        },
+        still ? 0 : LEAVE_MS
+      );
       return;
     }
     let ok = true;
@@ -402,6 +457,11 @@ export function CommandPalette2({
     resultTimer.current = window.setTimeout(() => setResult(null), DONE_MS);
   };
 
+  const runWithBurst = (item: CommandPalette2Item) => {
+    setBurst((n) => n + 1);
+    void run(item);
+  };
+
   const onKeyDown = (e: ReactKeyboardEvent) => {
     // Enter and arrows belong to the input method while it is composing.
     if (e.nativeEvent.isComposing) return;
@@ -409,186 +469,181 @@ export function CommandPalette2({
     else if (e.key === "ArrowUp") moveTo(activeIndex - 1, "scroll");
     else if (e.key === "Home" && e.ctrlKey) moveTo(0, "scroll");
     else if (e.key === "End" && e.ctrlKey) moveTo(ordered.length - 1, "scroll");
-    else if (e.key === "Enter" && active) void run(active);
+    else if (e.key === "Enter" && active) runWithBurst(active);
     else return;
+    // Handled here, so page-level arrow shortcuts don't fire as well.
     e.preventDefault();
+    e.stopPropagation();
   };
 
   const outcome = active && result?.id === active.id ? result : null;
-  const actionText = !active ? "" : outcome ? (outcome.ok ? active.doneLabel : "Didn’t work") : active.actionLabel ?? "Open";
+  const actionLabel =
+    active && (outcome ? (outcome.ok ? active.doneLabel! : "Failed, try again") : active.actionLabel ?? (isLink(active.url) ? "Open link" : "Open"));
 
+  // The outer box measures the room there is; the panel inside it changes width.
   const panel = (
-    <div
-      className={cn(
-        "@container relative flex h-[min(608px,calc(100dvh-48px))] w-full flex-col overflow-hidden rounded-3xl text-neutral-100",
-        // Smoked glass: dark enough to read on, clear enough to catch what is behind it.
-        "border border-white/[0.12] border-t-white/[0.2] bg-[linear-gradient(115deg,rgba(17,17,18,0.9)_0%,rgba(20,20,21,0.86)_45%,rgba(38,38,40,0.74)_100%)] backdrop-blur-[28px] backdrop-saturate-150",
-        "shadow-[inset_0_1.5px_0_0_rgba(255,255,255,0.06),0_40px_100px_-20px_rgba(0,0,0,0.9),0_8px_24px_-6px_rgba(0,0,0,0.6)]",
-        !inline && [
-          "-translate-y-2 scale-[0.98] opacity-0 transition-[opacity,translate,scale] duration-[180ms] ease-[cubic-bezier(0.4,0,1,1)]",
-          "group-data-[state=open]/cp2:translate-y-0 group-data-[state=open]/cp2:scale-100 group-data-[state=open]/cp2:opacity-100",
-          "group-data-[state=open]/cp2:duration-[260ms] group-data-[state=open]/cp2:ease-[cubic-bezier(0.32,0.72,0,1)]",
-          "motion-reduce:translate-y-0 motion-reduce:scale-100",
-        ],
-        className
-      )}
-    >
+    <div className={cn("v-cp2 pointer-events-none @container w-full max-w-[960px]", inline && "mx-auto", className)}>
       <style>{CSS}</style>
+      <div
+        className={cn(
+          "pointer-events-auto relative mx-auto flex h-[min(560px,calc(100dvh-48px))] w-full overflow-hidden rounded-3xl text-left text-neutral-100",
+          "border border-white/[0.12] bg-[rgba(17,17,18,0.82)] backdrop-blur-[28px]",
+          color ? "backdrop-saturate-[1.4]" : "backdrop-saturate-0",
+          "shadow-[inset_0_1.5px_0_rgba(255,255,255,0.08),0_40px_100px_-20px_rgba(0,0,0,0.9)]",
+          preview ? "max-w-[400px] @[680px]:max-w-[960px]" : "max-w-[400px]",
+          inline
+            ? "transition-[max-width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+            : [
+                "scale-[0.96] opacity-0 [transition:max-width_300ms_cubic-bezier(0.22,1,0.36,1),opacity_180ms_ease-out,scale_180ms_ease-out]",
+                "group-data-[state=open]/cp2:scale-100 group-data-[state=open]/cp2:opacity-100",
+                "group-data-[state=open]/cp2:[transition:max-width_300ms_cubic-bezier(0.22,1,0.36,1),opacity_260ms_cubic-bezier(0.22,1,0.36,1),scale_260ms_cubic-bezier(0.22,1,0.36,1)]",
+                "motion-reduce:scale-100",
+              ]
+        )}
+      >
+        <div className={cn("flex w-full max-w-[398px] shrink-0 flex-col", preview && "@[680px]:w-[min(388px,42cqw)]")}>
+          <div className="flex h-16 shrink-0 items-center gap-[13px] pl-5 pr-2">
+            <Icon icon={Search01Icon} size={22} className="text-[#8f8f93]" />
+            <input
+              ref={inputRef}
+              type="text"
+              role="combobox"
+              aria-expanded="true"
+              aria-controls={listId}
+              aria-autocomplete="list"
+              aria-activedescendant={activeId}
+              aria-label="Search"
+              autoComplete="off"
+              spellCheck={false}
+              value={query}
+              onChange={(e) => find(e.target.value)}
+              onKeyDown={onKeyDown}
+              placeholder={placeholder}
+              className="h-full min-w-0 flex-1 bg-transparent text-[17px] tracking-[-0.015em] text-neutral-100 outline-none placeholder:text-[#8f8f93]"
+            />
+            {!inline && (
+              <button
+                type="button"
+                aria-label="Close"
+                onClick={() => setOpen(false)}
+                className={cn("v-cp2-mono h-9 shrink-0 cursor-pointer rounded-[10px] px-2 text-xs font-medium text-[#8f8f93] transition-colors duration-150 hover:text-neutral-100", FOCUS)}
+              >
+                esc
+              </button>
+            )}
+          </div>
 
-      <div className="flex h-16 shrink-0 items-center gap-3.5 px-5">
-        <IconSearch aria-hidden className="size-5 shrink-0 text-neutral-400" />
-        <input
-          ref={inputRef}
-          type="text"
-          role="combobox"
-          aria-expanded="true"
-          aria-controls={listId}
-          aria-autocomplete="list"
-          aria-activedescendant={activeId}
-          aria-label="Search"
-          autoComplete="off"
-          spellCheck={false}
-          value={query}
-          onChange={(e) => {
-            nextMove.current = "place";
-            setQuery(e.target.value);
-            setIndex(0);
-            setResult(null);
-            listRef.current?.scrollTo({ top: 0 });
-          }}
-          onKeyDown={onKeyDown}
-          placeholder={placeholder}
-          className="h-full min-w-0 flex-1 bg-transparent text-lg tracking-tight text-neutral-100 outline-none placeholder:text-neutral-500"
-        />
-      </div>
+          <div
+            ref={listRef}
+            id={listId}
+            role="listbox"
+            aria-label="Results"
+            onScroll={updateFade}
+            className="v-cp2-list min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 [scrollbar-color:rgba(255,255,255,0.2)_transparent] [scrollbar-width:thin]"
+          >
+            <div role="presentation" className="relative">
+              <span
+                ref={highlightRef}
+                aria-hidden
+                className="pointer-events-none absolute inset-x-0 top-0 h-11 rounded-[10px] bg-white/[0.08] opacity-0 shadow-[inset_0_1px_0_rgba(255,255,255,0.07)] transition-transform duration-[160ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+              />
+              {groups.map(([name, rows], g) => (
+                <div key={name} role="group" aria-labelledby={`${baseId}-group-${g}`}>
+                  <div id={`${baseId}-group-${g}`} className={cn("px-3 text-[13px] leading-[18px] text-[#8f8f93]", g === 0 ? "h-7 pt-0.5" : "h-11 pt-[18px]")}>
+                    {name}
+                  </div>
+                  {rows.map((item) => (
+                    <div
+                      key={item.id}
+                      id={optionId(item.id)}
+                      role="option"
+                      aria-selected={item === active}
+                      onPointerMove={(e) => {
+                        if (e.pointerType === "mouse" && item !== active) moveTo(ordered.indexOf(item), "slide");
+                      }}
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => {
+                        moveTo(ordered.indexOf(item), "slide");
+                        runWithBurst(item);
+                      }}
+                      className={cn(
+                        "relative flex h-11 cursor-pointer select-none items-center gap-[13px] px-3 transition-colors duration-150 [scroll-margin-block:28px]",
+                        item === active ? "text-neutral-100" : "text-neutral-400"
+                      )}
+                    >
+                      <Icon icon={item.icon ?? File01Icon} size={22} color={item.color ?? "#f5f5f5"} />
+                      <span className="min-w-0 flex-1 truncate text-[15px] font-medium tracking-[-0.01em]">{item.label}</span>
+                      {isLink(item.url) && <Icon icon={ArrowUpRight01Icon} size={16} className="text-[#8f8f93]" />}
+                    </div>
+                  ))}
+                </div>
+              ))}
+            </div>
+          </div>
 
-      <div className="flex min-h-0 flex-1">
+          {!ordered.length && (
+            <div className="absolute inset-x-0 top-16 max-w-[398px] p-5">
+              <p className="text-[15px] font-medium [overflow-wrap:anywhere]">Nothing matches “{query.trim()}”</p>
+              <p className="mt-1 text-sm text-neutral-400">Check the spelling or try another word.</p>
+              <button
+                type="button"
+                onClick={() => {
+                  find("");
+                  inputRef.current?.focus();
+                }}
+                className={cn("mt-4 h-9 cursor-pointer rounded-[10px] border border-white/[0.12] bg-white/[0.045] px-3.5 text-sm font-medium transition-colors duration-150 hover:bg-white/[0.08]", FOCUS)}
+              >
+                Clear search
+              </button>
+            </div>
+          )}
+
+          <div className="flex h-[60px] shrink-0 items-center gap-1 px-2.5">
+            <span className="hidden @[680px]:block">
+              <Toggle label="Preview" pressed={preview} onToggle={() => setPreview((v) => !v)} icon={SidebarRightIcon} />
+            </span>
+            <Toggle label="Sound" pressed={sound} onToggle={() => setSound((v) => !v)} icon={sound ? VolumeHighIcon : VolumeOffIcon} />
+            {active && actionLabel && <ActionButton label={actionLabel} color={active.color} burst={burst} onRun={() => void run(active)} className={cn("ml-auto", preview && "@[680px]:hidden")} />}
+          </div>
+        </div>
+
+        {/* Its width comes from the outer box, so the picture is uncovered rather than squeezed. */}
         <div
-          ref={listRef}
-          id={listId}
-          role="listbox"
-          aria-label="Results"
-          onScroll={updateFade}
           className={cn(
-            "v-cp2-list min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-2 [scrollbar-color:rgba(255,255,255,0.22)_transparent] [scrollbar-width:thin]"
+            "my-2 hidden w-[calc(min(100cqw,960px)-min(388px,42cqw)-10px)] shrink-0 flex-col overflow-hidden rounded-2xl bg-[#0c0c0d] @[680px]:flex",
+            "shadow-[inset_0_2px_6px_rgba(0,0,0,0.7),0_1px_0_rgba(255,255,255,0.05)] transition-[visibility] duration-300",
+            !preview && "invisible"
           )}
         >
-          <div role="presentation" className="relative">
-            <span
-              ref={highlightRef}
-              aria-hidden
-              className="pointer-events-none absolute inset-x-0 top-0 rounded-xl border border-white/[0.09] bg-white/[0.08] opacity-0 shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] transition-transform duration-[160ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
-            />
-            {groups.map(([name, rows], g) => (
-              <div key={name} role="group" aria-labelledby={`${baseId}-group-${g}`}>
-                <div id={`${baseId}-group-${g}`} className={cn("px-3 pb-2 text-xs font-medium text-neutral-400", g === 0 ? "pt-1" : "pt-4")}>
-                  {name}
-                </div>
-                {rows.map((item) => (
-                  <div
-                    key={item.id}
-                    id={optionId(item.id)}
-                    role="option"
-                    aria-selected={item === active}
-                    onPointerMove={(e) => {
-                      if (e.pointerType === "mouse" && item !== active) moveTo(ordered.indexOf(item), "slide");
-                    }}
-                    onMouseDown={(e) => e.preventDefault()}
-                    onClick={() => {
-                      setIndex(ordered.indexOf(item));
-                      void run(item);
-                    }}
-                    className="relative z-[1] flex h-12 cursor-pointer select-none items-center gap-4 rounded-xl px-3 [scroll-margin-block:32px]"
-                  >
-                    <AppIcon item={item} />
-                    <span className="min-w-0 flex-1 truncate text-[15px] font-medium tracking-tight">{item.label}</span>
-                    {item.type && <span className="shrink-0 text-[13px] text-neutral-400">{item.type}</span>}
-                  </div>
-                ))}
+          <div className="grid min-h-0 flex-1 place-items-center overflow-hidden border-b border-white/[0.07]">
+            {active ? (
+              <div key={active.id} className={cn("v-cp2-shot grid size-full min-h-0 place-items-center overflow-hidden", !color && "grayscale")} style={{ "--cp2-dir": cursor.dir } as CSSProperties}>
+                <Stage item={active} />
               </div>
-            ))}
+            ) : (
+              <Icon icon={Search01Icon} size={96} className="text-white/[0.12]" />
+            )}
           </div>
-          {!ordered.length && (
-            <div className="flex flex-col items-center gap-1 px-6 pt-24 text-center">
-              <p className="text-[15px] font-medium tracking-tight">Nothing matches “{query.trim()}”</p>
-              <p className="text-[13px] text-neutral-400">Try fewer letters or another word.</p>
-            </div>
-          )}
-        </div>
-
-        {/* The preview. Hidden when the palette itself is narrow, whatever the screen. */}
-        {preview && (
-          <div className="hidden w-[49%] shrink-0 flex-col overflow-hidden px-5 pt-1 @[680px]:flex">
-            <div className="relative grid min-h-0 w-full flex-1 place-items-center overflow-hidden rounded-2xl bg-white/[0.045] shadow-[inset_0_1px_0_rgba(255,255,255,0.03)] [&_img]:size-full [&_img]:object-cover">
+          <div className="flex h-[188px] shrink-0 flex-col px-6 pt-6">
+            <div className="flex h-9 shrink-0 items-center justify-between gap-6">
               {active && (
-                <div key={active.id} className={cn("v-cp2-settle grid place-items-center", active.preview != null && "size-full")}>
-                  {active.preview ?? <AppIcon item={active} large />}
-                </div>
+                <p key={active.id} className="v-cp2-text min-w-0 truncate text-[22px] font-semibold tracking-[-0.03em]">
+                  {active.label}
+                </p>
               )}
+              {active && actionLabel && preview && <ActionButton label={actionLabel} color={active.color} burst={burst} onRun={() => void run(active)} />}
             </div>
-            <div className="h-[200px] shrink-0 pt-5">
-              {active && (
-                <div key={active.id} className="v-cp2-text">
-                  <p className="truncate text-[17px] font-semibold tracking-tight">{active.label}</p>
-                  <p className="mt-1 h-5 truncate text-[13px] text-neutral-400">{active.description}</p>
-                  <dl className="mt-4">
-                    {active.type && <Fact label="Type">{active.type}</Fact>}
-                    {active.group && <Fact label="In">{active.group}</Fact>}
-                    {active.details?.map((d) => (
-                      <Fact key={d.label} label={d.label}>
-                        {d.value}
-                      </Fact>
-                    ))}
-                  </dl>
-                </div>
-              )}
-            </div>
+            {active?.description && (
+              <p key={active.id} className="v-cp2-text mt-3 line-clamp-4 max-w-[60ch] text-sm leading-[1.6] text-neutral-400">
+                {active.description}
+              </p>
+            )}
           </div>
-        )}
-      </div>
-
-      <div className="flex h-16 shrink-0 items-center justify-between gap-3 px-3">
-        <div className="flex items-center gap-2">
-          <span className="hidden @[680px]:block">
-            <RoundToggle label="Preview" pressed={preview} onToggle={() => setPreview((v) => !v)}>
-              {preview ? <IconLayoutSidebarRightFilled /> : <IconLayoutSidebarRight />}
-            </RoundToggle>
-          </span>
-          <RoundToggle label="Sound" pressed={sound} onToggle={() => setSound((v) => !v)}>
-            {sound ? <IconVolume /> : <IconVolumeOff />}
-          </RoundToggle>
-          {controls}
         </div>
-
-        <div className="flex h-11 min-w-0 items-center rounded-full border border-white/[0.12] bg-white/[0.05] p-1 text-[13px] font-medium shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_2px_8px_rgba(0,0,0,0.25)]">
-          {active && (
-            <button
-              type="button"
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={() => void run(active)}
-              className="flex h-full min-w-0 cursor-pointer items-center gap-2.5 rounded-full pl-3.5 pr-2 outline-none transition-colors duration-150 hover:bg-white/[0.07] focus-visible:outline focus-visible:outline-1 focus-visible:outline-white/40"
-            >
-              <span key={actionText} className="v-cp2-text truncate">
-                {actionText}
-              </span>
-              <Key>{outcome ? outcome.ok ? <IconCheck /> : <IconAlertTriangle /> : <IconCornerDownLeft />}</Key>
-            </button>
-          )}
-          {!inline && (
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
-              className="flex h-full shrink-0 cursor-pointer items-center gap-2.5 rounded-full pl-3.5 pr-2 text-neutral-300 outline-none transition-colors duration-150 hover:bg-white/[0.07] focus-visible:outline focus-visible:outline-1 focus-visible:outline-white/40"
-            >
-              Close
-              <Key>esc</Key>
-            </button>
-          )}
-        </div>
-        <span className="sr-only" role="status">
-          {outcome ? actionText : ""}
-        </span>
       </div>
+      <span className="sr-only" role="status">
+        {outcome ? actionLabel : query && !ordered.length ? "Nothing found" : ""}
+      </span>
     </div>
   );
 
@@ -603,12 +658,13 @@ export function CommandPalette2({
         e.preventDefault();
         setOpen(false);
       }}
+      onClose={onClosed}
       onClick={(e) => {
         if (e.target === e.currentTarget) setOpen(false);
       }}
       className={cn(
-        "group/cp2 m-auto max-h-none w-[calc(100vw-24px)] max-w-[944px] overflow-visible border-0 bg-transparent p-0 outline-none",
-        "backdrop:bg-black/50 backdrop:opacity-0 backdrop:transition-opacity backdrop:duration-[180ms]",
+        "group/cp2 m-auto max-h-none w-[calc(100vw-24px)] max-w-[960px] overflow-visible border-0 bg-transparent p-0 outline-none",
+        "backdrop:bg-black/60 backdrop:opacity-0 backdrop:transition-opacity backdrop:duration-[180ms]",
         "data-[state=open]:backdrop:opacity-100 data-[state=open]:backdrop:duration-[260ms]"
       )}
     >

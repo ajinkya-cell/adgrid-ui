@@ -121,7 +121,7 @@ const WeaponWheel = dynamic(() => import("@ui/animated/WeaponWheel").then((m) =>
 const ChalkboardNotFound = dynamic(() => import("@ui/animated/ChalkboardNotFound").then((m) => m.ChalkboardNotFound));
 const Sidebar = dynamic(() => import("@ui/animated/Sidebar").then((m) => m.Sidebar));
 const CommandPalette = dynamic(() => import("@ui/animated/CommandPalette").then((m) => m.CommandPalette));
-const CommandPalette2 = dynamic(() => import("@ui/animated/CommandPalette2").then((m) => m.CommandPalette2));
+const CommandPalette2Demo = dynamic(() => import("./CommandPalette2Demo").then((m) => m.CommandPalette2Demo));
 const Switch = dynamic(() => import("@ui/animated/Switch").then((m) => m.Switch));
 const Tooltip = dynamic(() => import("@ui/animated/Tooltip").then((m) => m.Tooltip));
 const Timeline = dynamic(() => import("@ui/animated/Timeline").then((m) => m.Timeline));
@@ -1937,7 +1937,7 @@ export function PresentationRenderer({
     case "ticket-printer":
       // Room below for the strip it feeds out on hover. With no deploy endpoint configured it prints samples on a loop.
       return (
-        <div className="w-full max-w-[380px] pb-[150%]">
+        <div className="w-full max-w-[460px] pb-[140%]">
           <TicketPrinterLive simulate {...liveProps} open={liveProps.open ? true : undefined} />
         </div>
       );
@@ -2667,17 +2667,6 @@ function NavDemo() {
           <NavItem value="danger" icon={<IconTrash />} disabled>Delete project</NavItem>
         </NavGroup>
       </Nav>
-    </div>
-  );
-}
-
-function CommandPalette2Demo({ placeholder }: { placeholder?: string }) {
-  const [open, setOpen] = useState(false);
-
-  return (
-    <div className="flex min-h-[500px] w-full flex-col items-center justify-center p-8">
-      <DialogButton onClick={() => setOpen(true)}>Open palette</DialogButton>
-      <CommandPalette2 open={open} onOpenChange={setOpen} placeholder={placeholder} />
     </div>
   );
 }

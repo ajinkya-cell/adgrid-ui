@@ -81,7 +81,7 @@ const EASE_SWEEP = "cubic-bezier(0.65, 0, 0.35, 1)";
 const EASE_SNAP = "cubic-bezier(0.22, 1, 0.36, 1)";
 
 const CSS = `
-@import url('https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Cal+Sans&family=Inter+Tight:wght@500&display=swap');
 
 .st-root {
   --st-ink: #1c1c1c;
@@ -117,7 +117,8 @@ const CSS = `
 .st-text {
   position: relative; z-index: 1;
   display: block;
-  font-weight: 800; letter-spacing: -0.045em; line-height: 1; white-space: pre;
+  font-family: 'Cal Sans', 'Inter Tight', ui-sans-serif, system-ui, sans-serif;
+  font-weight: 400; letter-spacing: -0.02em; line-height: 1.12; white-space: pre;
 }
 .st-text span { display: inline-block; white-space: pre; }
 

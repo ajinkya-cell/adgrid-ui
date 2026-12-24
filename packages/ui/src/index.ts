@@ -244,7 +244,7 @@ export { CommandPalette, HoloCommandPalette } from "./animated/CommandPalette";
 export type { CommandPaletteProps, CommandItem } from "./animated/CommandPalette";
 
 // Command Palette 2: list and live preview, side by side
-export { CommandPalette2 } from "./animated/CommandPalette2";
+export { CommandPalette2, commandPalette2Items } from "./animated/CommandPalette2";
 export type { CommandPalette2Props, CommandPalette2Item } from "./animated/CommandPalette2";
 
 // Mechanical Rocker Switch Component

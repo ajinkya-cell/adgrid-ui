@@ -5,25 +5,16 @@ import { motion } from "framer-motion";
 import { barcode, buildTime, firstLine, ticketDate, ticketNumber } from "./format";
 import type { Deploy } from "./types";
 
-// One ticket off the roll: thermal paper, printed in black (red for a failed build), rubber-stamped
-// once it's out. Sized by its parent; all type is in cqw of the printer, so it scales with it.
+// One ticket off the roll, laid out like a train ticket: where the code left from and where it
+// arrived, then a tear-off stub with the number and barcode. A failed build never arrives, so its
+// arrow breaks and everything prints in red. The rubber stamp lands across the tear line.
 //
-// The perforation is cut, not drawn: half-holes along the top and bottom edges and a notch at each
-// corner, so a ticket and the one above it share a row of round holes, and the bottom of the strip
-// ends in a torn edge.
+// Sized by its parent; all type is in cqw of the printer, so it scales with it. The notches are cut
+// from the paper, not drawn, so two tickets on the strip share a round hole at each side.
 
-const HOLE = "0.42cqw";
-const PITCH = "1.9cqw";
-const NOTCH = "1.4cqw";
-const cut = (at: string, size = HOLE) => `radial-gradient(circle at ${at}, #0000 ${size}, #000 calc(${size} + 0.5px))`;
-const MASK = [
-  `${cut("50% 0")} 0 0 / ${PITCH} 100% repeat-x`,
-  `${cut("50% 100%")} 0 0 / ${PITCH} 100% repeat-x`,
-  `${cut("0 0", NOTCH)}`,
-  `${cut("100% 0", NOTCH)}`,
-  `${cut("0 100%", NOTCH)}`,
-  `${cut("100% 100%", NOTCH)}`,
-].join(", ");
+const NOTCH = "1.75cqw";
+const cut = (at: string) => `radial-gradient(circle at ${at}, #0000 ${NOTCH}, #000 calc(${NOTCH} + 0.5px))`;
+const MASK = ["0 0", "100% 0", "0 100%", "100% 100%"].map(cut).join(", ");
 
 const PAPER: CSSProperties = {
   mask: MASK,
@@ -38,17 +29,21 @@ const PAPER: CSSProperties = {
 const INK_MASK =
   "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' seed='3'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -3.2 0 0 0 2.5'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E\")";
 
-const INK = { ready: "#1d1b18", building: "#1d1b18", error: "#b42a1f", canceled: "#77726a" } as const;
+const INK = { ready: "#1d1b18", building: "#1d1b18", error: "#a5261c", canceled: "#77726a" } as const;
+const OK = { word: "OK", spoken: "deployed", color: "#1c8a4a", size: "6.3cqw", right: "12.6cqw", top: "14.3cqw" };
 const STAMP = {
-  ready: { word: "OK", sub: "DEPLOYED", color: "#1c8a4a", size: "6.6cqw" },
-  building: { word: "OK", sub: "DEPLOYED", color: "#1c8a4a", size: "6.6cqw" },
-  error: { word: "FAILED", sub: "BUILD ERROR", color: "#c8281c", size: "4.6cqw" },
-  canceled: { word: "VOID", sub: "CANCELED", color: "#6f6a62", size: "5.2cqw" },
+  ready: OK,
+  building: OK,
+  error: { word: "FAILED", spoken: "build error", color: "#c8281c", size: "4.1cqw", right: "7.4cqw", top: "15.6cqw" },
+  canceled: { word: "VOID", spoken: "canceled", color: "#6f6a62", size: "5cqw", right: "10cqw", top: "15cqw" },
 } as const;
 
-// Kept in a .tsx file on purpose: the docs Tailwind pass only scans .tsx for class names.
-const SMALL = "text-[2.05cqw] leading-none tracking-[0.1em]";
-const RULE = "h-0 border-t-[0.28cqw] border-dashed border-current opacity-40";
+/** The route and stub number shrink to fit before anything is cut off. */
+const ROUTE_SIZE = 6.1;
+const ROUTE_FITS = 14;
+
+const FIELD = "text-[2.65cqw] font-medium leading-[1.45] whitespace-nowrap";
+const VALUE = "block text-[3.05cqw] font-bold";
 
 export interface TicketProps {
   deploy: Deploy;
@@ -62,61 +57,89 @@ export interface TicketProps {
 }
 
 export function Ticket({ deploy, stamped, history = false, interactive = true, still = false }: TicketProps) {
-  const ink = INK[deploy.status];
   const stamp = STAMP[deploy.status];
+  const arrived = deploy.status === "ready" || deploy.status === "building";
   const { day, clock } = ticketDate(deploy.date);
   const message = firstLine(deploy.message) ?? "Manual deploy";
   const sha = deploy.sha?.slice(0, 7);
   const took = buildTime(deploy.duration);
-  const where = [deploy.target, deploy.branch].filter(Boolean).join("  ·  ");
-  const label = [`${stamp.sub.toLowerCase()}`, message, deploy.project, day && clock ? `${day} ${clock}` : null].filter(Boolean).join(" · ");
+  const number = ticketNumber(deploy);
+  const from = deploy.branch ?? deploy.project ?? "deploy";
+  const to = deploy.target;
+  const routeSize = Math.max(3.9, ROUTE_SIZE * Math.min(1, ROUTE_FITS / (from.length + (to?.length ?? 0))));
+  const label = [stamp.spoken, message, deploy.project, day && clock ? `${day} ${clock}` : null].filter(Boolean).join(" · ");
 
   return (
     <div className="absolute inset-0">
       {/* Shadow on whatever is behind the paper. */}
       <div aria-hidden className="pointer-events-none absolute inset-x-[3%] bottom-[-3%] top-[6%] rounded-[2cqw] bg-black/45 blur-[1.6cqw]" />
 
-      <div
-        aria-hidden
-        className="absolute inset-0 flex flex-col justify-between px-[4.6cqw] pb-[3.3cqw] pt-[3.4cqw] font-mono"
-        style={{ ...PAPER, color: ink, textShadow: "0 0 0.4px currentColor" }}
-      >
-        <div className="flex items-baseline justify-between gap-[3cqw]">
-          <span className="min-w-0 truncate text-[3.15cqw] font-bold uppercase leading-none tracking-[0.05em]">{deploy.project ?? "Deploy"}</span>
-          <span className={`${SMALL} shrink-0 opacity-75`}>No.{ticketNumber(deploy)}</span>
+      <div aria-hidden className="absolute inset-0 font-mono" style={{ ...PAPER, color: INK[deploy.status] }}>
+        {/* Perforation to the ticket above. */}
+        <div className="absolute inset-x-[2.6cqw] top-0 border-t-[0.4cqw] border-dotted border-[#1d1b18]/40" />
+
+        <div
+          className="absolute left-[4.8cqw] top-[4.4cqw] flex w-[59.5cqw] items-center gap-[2.1cqw] font-extrabold leading-[1.25] tracking-[-0.065em]"
+          style={{ fontSize: `${routeSize}cqw` }}
+        >
+          <span className="min-w-0 truncate pr-[0.06em]">{from}</span>
+          {to && (
+            <>
+              <svg viewBox="0 0 34 18" fill="none" stroke="currentColor" strokeWidth="3.4" className="w-[1.2em] shrink-0">
+                <path d={arrived ? "M0 9h30M22 1.5 30 9l-8 7.5" : "M0 9h11M23 9h11M12.5 2.5l9 13M21.5 2.5l-9 13"} />
+              </svg>
+              <span className="shrink-0">{to}</span>
+            </>
+          )}
         </div>
-        <span className={`${SMALL} truncate uppercase opacity-70`}>{where || " "}</span>
-        <div className={RULE} />
-        <span className={`${SMALL} uppercase`}>
-          <span className="opacity-60">Commit </span>
-          <span className="font-bold">{sha ?? "-------"}</span>
+
+        <p className="absolute left-[4.8cqw] top-[14.6cqw] line-clamp-2 w-[49cqw] text-balance text-[3.3cqw] font-bold leading-[1.35] tracking-[-0.02em]">{message}</p>
+
+        {day && (
+          <div className={`${FIELD} absolute bottom-[4.4cqw] left-[4.8cqw]`}>
+            {day}
+            <span className={VALUE}>{clock}</span>
+          </div>
+        )}
+        {took && (
+          <div className={`${FIELD} absolute bottom-[4.4cqw] left-[23.5cqw]`}>
+            Build
+            <span className={VALUE}>{took}</span>
+          </div>
+        )}
+        {sha && (
+          <div className={`${FIELD} absolute bottom-[4.4cqw] left-[40cqw]`}>
+            Commit
+            <span className={VALUE}>{sha}</span>
+          </div>
+        )}
+
+        {/* The stub. */}
+        <div className="absolute bottom-[2.6cqw] left-[66.5cqw] top-[2.6cqw] border-l-[0.4cqw] border-dashed border-[#1d1b18]/40" />
+        <span
+          className="absolute left-[70cqw] top-[4.4cqw] font-extrabold leading-[1.25] tracking-[-0.065em]"
+          style={{ fontSize: `${ROUTE_SIZE * Math.min(1, 4 / number.length)}cqw`, lineHeight: `${ROUTE_SIZE * 1.25}cqw` }}
+        >
+          {number}
         </span>
-        <span className="truncate pr-[14cqw] text-[2.85cqw] font-semibold leading-[1.1]">{message}</span>
-        <div className={RULE} />
-        <div className={`${SMALL} flex items-center justify-between uppercase`}>
-          <span>
-            {day ?? "--"} <span className="opacity-50">·</span> {clock ?? "--:--"}
-          </span>
-          {took && <span className="opacity-75">Build {took}</span>}
-        </div>
-        <div className="flex h-[3.2cqw] items-stretch gap-[0.32cqw] opacity-85">
+        <div className="absolute bottom-[5.2cqw] left-[70cqw] right-[4cqw] flex h-[9cqw] gap-[0.5cqw]">
           {barcode(deploy.id).map((w, i) => (
-            <span key={i} className="bg-current" style={{ width: `${w * 0.22}cqw` }} />
+            <span key={i} className="bg-current" style={{ flex: `${w} 0 0` }} />
           ))}
         </div>
 
         <motion.div
-          className="absolute right-[4.4cqw] top-[15.5cqw] rounded-[1.3cqw] border-[0.5cqw] border-current p-[0.45cqw] text-center mix-blend-multiply"
-          style={{ color: stamp.color, maskImage: INK_MASK, WebkitMaskImage: INK_MASK, textShadow: "none" }}
+          className="absolute rounded-[1.95cqw] border-[0.65cqw] border-current p-[0.6cqw] mix-blend-multiply"
+          style={{ color: stamp.color, right: stamp.right, top: stamp.top, maskImage: INK_MASK, WebkitMaskImage: INK_MASK }}
           initial={false}
-          animate={stamped ? { opacity: 0.86, scale: 1, rotate: -11 } : { opacity: 0, scale: 1.7, rotate: -4 }}
+          animate={stamped ? { opacity: 0.88, scale: 1, rotate: -10 } : { opacity: 0, scale: 1.7, rotate: -4 }}
           transition={still || !stamped ? { duration: 0 } : { type: "spring", stiffness: 900, damping: 30, mass: 0.6 }}
         >
-          <div className="rounded-[0.8cqw] border-[0.22cqw] border-current px-[1.7cqw] pb-[0.7cqw] pt-[0.9cqw]">
-            <div className="font-sans font-black leading-none tracking-[0.03em]" style={{ fontSize: stamp.size }}>
-              {stamp.word}
-            </div>
-            <div className="mt-[0.5cqw] font-sans text-[1.35cqw] font-bold leading-none tracking-[0.22em]">{stamp.sub}</div>
+          <div
+            className="rounded-[1.1cqw] border-[0.33cqw] border-current px-[2.8cqw] pb-[1.5cqw] pt-[1.7cqw] font-sans font-extrabold leading-none"
+            style={{ fontSize: stamp.size }}
+          >
+            {stamp.word}
           </div>
         </motion.div>
       </div>
